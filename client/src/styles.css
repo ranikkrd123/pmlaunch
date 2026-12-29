@@ -223,7 +223,7 @@ a.list-row:hover { background: #f8faf8; }
   .stats { grid-template-columns: repeat(2, 1fr); } .figures { grid-template-columns: repeat(3, 1fr); } .figures .stat { padding: 0.5rem 0.65rem; }
   .btn { min-height: 40px; }
   .play-stats { width: 100%; } .play-stats li { flex: 1; flex-direction: column; gap: 0.15rem; padding: 0.55rem 0.3rem; text-align: center; } .play-stats div > span { font-size: 0.75rem; } .badges { grid-template-columns: repeat(2, 1fr); }
-  .install { flex-wrap: wrap; } .install .btn { order: 3; width: 100%; }
+  .install { flex-wrap: wrap; } .install > div { flex-basis: 0; } .install .btn { order: 3; width: 100%; }
   .goal { padding: 1.2rem; } .goal h2 { font-size: 1.25rem; } .goal-art { width: 84px; align-self: flex-start; } .goal-icon { font-size: 2.75rem; }
   .phases { grid-template-columns: repeat(3, minmax(0, 1fr)); } .phase-track { height: 130px; }
   .lesson-row .status { display: none; } .phone-status { display: inline; }

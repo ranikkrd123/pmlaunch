@@ -1,14 +1,22 @@
 // Notifications on the device, end to end: two real browser profiles (student phone, admin computer) and the real push service of the browser.
-// Needs internet, a running server with SERVE_CLIENT=true and a fresh seeded database: E2E_URL (localhost), SEED_STUDENT_EMAIL, SEED_STUDENT_PASSWORD, E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD.
+// Also runs the real cron scripts and shows the rows in the database. Between 22:00 and 07:00 India time the daily and overdue notices wait, so run it by day.
+// Needs internet, the settings of the server in the environment (DB_*), a running server with SERVE_CLIENT=true and a fresh seeded database: E2E_URL (localhost), SEED_STUDENT_EMAIL, SEED_STUDENT_PASSWORD, E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD.
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
+import { sequelize } from '../../src/models/index.js';
 
-const { E2E_URL: base, SEED_STUDENT_EMAIL, SEED_STUDENT_PASSWORD, E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD, E2E_SHOTS, E2E_BROWSER = 'chrome' } = process.env;
+const { E2E_URL: base, SEED_STUDENT_EMAIL, SEED_STUDENT_PASSWORD, E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD, E2E_SHOTS, E2E_BROWSER = 'msedge' } = process.env;
 const pass = (text) => console.log(`PASS  ${text}`);
 const problems = [];
+const root = path.resolve(import.meta.dirname, '../../..');
+const sql = async (text) => { const [rows] = await sequelize.query(text); return rows; };
+const show = async (label, text) => { const rows = await sql(text); console.log(`DB    ${label}: ${JSON.stringify(rows)}`); return rows; };
+const cron = async (name) => { const { stdout, stderr } = await promisify(execFile)(process.execPath, [path.join(root, 'scripts/cron', name)]); console.log(`CRON  ${name}: ${(stdout + stderr).trim()}`); };
 const open = [];
 // Push needs a real profile and the background connection that test browsers normally switch off.
 async function device(options) {
@@ -82,16 +90,66 @@ try {
   await arrives(student, 'Feedback received: revision required');
   await tap(student, 'Feedback received: revision required'); await student.waitForURL(/\/my-tasks\/\d+$/);
   await student.getByText('Revision requested').first().waitFor();
-  const own = await api((await api(null, 'POST', '/auth/login', { email: SEED_STUDENT_EMAIL, password: SEED_STUDENT_PASSWORD })).accessToken, 'GET', '/notifications');
-  assert.ok(own.items.find((n) => n.type === 'revision').readAt);
+  const studentToken = (await api(null, 'POST', '/auth/login', { email: SEED_STUDENT_EMAIL, password: SEED_STUDENT_PASSWORD })).accessToken;
+  assert.ok((await api(studentToken, 'GET', '/notifications')).items.find((n) => n.type === 'revision').readAt);
   pass('a tap opens the task and marks the notice as read');
 
-  await student.getByRole('button', { name: 'Account menu' }).click(); await student.getByRole('button', { name: 'Sign out' }).click(); await student.waitForURL(/login/);
-  const before = (await shown(student)).length;
-  await admin.waitForTimeout(500); await review('approved').catch(() => {}); // refused or not, nothing may reach this device now
-  await student.waitForTimeout(3000);
-  assert.equal((await shown(student)).length, before);
-  pass('after signing out the device gets nothing');
+  await student.getByRole('button', { name: 'Start new attempt' }).click(); await student.locator('input[data-kind=video]').waitFor({ state: 'attached' });
+  await send(student);
+  await arrives(admin, 'Task resubmitted');
+  await tap(admin, 'Task resubmitted'); await admin.waitForURL(/\/admin\/submissions\/\d+\/review$/);
+  await review('approved');
+  const approval = await arrives(student, 'Feedback received: task approved');
+  assert.doesNotMatch(approval.body, /\d+ *\/ *\d+/); // no marks on a locked screen
+  await tap(student, 'Feedback received: task approved'); await student.waitForURL(/\/my-submissions\/\d+$/);
+  pass('resubmission and approval open the right pages');
+
+  // Day 2, driven by the scripts that cron starts. Each one runs three times, two of them at the same moment.
+  const [{ id: day2, user_id: uid }] = await sql('SELECT au.id, au.user_id FROM task_assignment_users au JOIN tasks t ON t.id = au.task_id JOIN training_days d ON d.id = t.training_day_id WHERE d.day_number = 2 LIMIT 1');
+  const often = async (script) => { await Promise.all([cron(script), cron(script)]); await cron(script); };
+  const once = async (type, who = uid) => { const rows = await show(type, `SELECT id, user_id, type, dedupe_key, push_due, created_at FROM notifications WHERE type = '${type}' AND user_id = ${who} AND (link = '/my-tasks/${day2}' OR link LIKE '/admin/assignments%')`); assert.equal(rows.length, 1); };
+  await sql(`UPDATE task_assignment_users SET available_at = UTC_TIMESTAMP() - INTERVAL 1 MINUTE, due_at = UTC_TIMESTAMP() + INTERVAL 1 DAY, unlock_notified_at = NULL WHERE id = ${day2}`);
+  await often('send-daily-task-emails.js'); await arrives(student, 'New daily task available'); await once('task_assigned');
+  await tap(student, 'New daily task available'); await student.waitForURL(new RegExp(`/my-tasks/${day2}$`));
+  await sql(`UPDATE task_assignment_users SET due_at = UTC_TIMESTAMP() + INTERVAL 1 HOUR, unlock_notified_at = UTC_TIMESTAMP() - INTERVAL 1 DAY, available_at = UTC_TIMESTAMP() - INTERVAL 1 DAY WHERE id = ${day2}`);
+  await often('send-deadline-reminders.js'); await arrives(student, 'Reminder: task pending'); await once('deadline');
+  await sql(`UPDATE task_assignment_users SET due_at = UTC_TIMESTAMP() - INTERVAL 1 MINUTE WHERE id = ${day2}`);
+  await often('send-deadline-reminders.js'); await Promise.all([arrives(student, 'Task pending: the deadline has passed'), arrives(admin, 'Assignment overdue')]); await once('task_pending');
+  await show('notices per event that exist twice', 'SELECT user_id, dedupe_key, COUNT(*) n FROM notifications GROUP BY user_id, dedupe_key HAVING n > 1');
+  await show('messages still waiting', 'SELECT COUNT(*) AS n FROM push_deliveries');
+  pass('nine runs of the cron scripts gave one notice per event');
+
+  // ---- signing out ----
+  const devices = (label) => show(`devices ${label}`, 'SELECT s.id, u.role_id, LEFT(s.endpoint, 24) AS service, s.session_id IS NOT NULL AS has_session FROM push_subscriptions s JOIN users u ON u.id = s.user_id ORDER BY s.id');
+  const connected = (page) => page.evaluate(async () => Boolean(await (await navigator.serviceWorker.ready).pushManager.getSubscription()));
+  const signOut = async (page) => { await page.getByRole('button', { name: 'Account menu' }).click(); await page.getByRole('button', { name: 'Sign out' }).click(); await page.waitForURL(/login/); };
+  const { items: [{ id }] } = await api(token, 'GET', '/admin/submissions');
+  const correct = async () => { const { evaluation } = await api(token, 'GET', `/admin/submissions/${id}`); await api(token, 'POST', `/admin/submissions/${id}/evaluation/amend`, { scores: evaluation.scores.map((x) => ({ scoreId: x.id, marks: 5 })), feedback: { didWell: 'Clear.' }, reason: 'Corrected marks' }); };
+  const silent = async (page) => { await correct(); await page.waitForTimeout(4000); assert.deepEqual((await shown(page)).filter((n) => n.title === 'Feedback updated'), []); }; // the others arrived within seconds
+  await student.goto(`${base}/admin/submissions/${id}/review`); await student.getByText('Page not found').waitFor();
+  assert.equal((await fetch(`${base}/api/admin/submissions/${id}`, { headers: { Authorization: `Bearer ${studentToken}` } })).status, 403);
+  pass('an admin link gives a student nothing: page not found, and 403 from the server');
+  await student.goto(`${base}/dashboard`);
+  assert.equal((await devices('before signing out')).filter((d) => d.role_id === 2).length, 1);
+  await signOut(student);
+  assert.equal((await devices('after the student signed out')).filter((d) => d.role_id === 2).length, 0);
+  assert.equal(await connected(student), false); assert.deepEqual(await shown(student), []);
+  await silent(student);
+  pass('signing out removes the device here and on the server, and hides what it still showed');
+
+  await login(student, E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD); await student.goto(`${base}/admin/notifications`); await student.getByText('This device shows your notifications').waitFor({ timeout: 45_000 });
+  assert.ok((await devices('after the admin signed in on the same phone')).every((d) => d.role_id === 1));
+  await silent(student);
+  await student.getByRole('button', { name: 'Send a test' }).click(); await arrives(student, 'Notifications work');
+  pass('shared phone: the next person gets their own notices, not those of the student');
+  await signOut(student);
+
+  await login(student, SEED_STUDENT_EMAIL, SEED_STUDENT_PASSWORD); await student.goto(`${base}/notifications`); await student.getByText('This device shows your notifications').waitFor({ timeout: 45_000 });
+  await student.context().setOffline(true); await signOut(student);
+  await student.context().setOffline(false);
+  assert.equal(await connected(student), false);
+  await silent(student);
+  pass('signing out without internet also stops the notices');
   assert.deepEqual(problems, []);
   console.log('\nAll push checks passed');
-} catch (e) { console.error(e, problems); process.exitCode = 1; } finally { for (const [c, dir] of open) { await c.close(); fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } }
+} catch (e) { console.error(e, problems); process.exitCode = 1; } finally { await sequelize.close(); for (const [c, dir] of open) { await c.close(); fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } }

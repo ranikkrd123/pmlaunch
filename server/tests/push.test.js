@@ -58,7 +58,7 @@ test('pending tasks: a reminder before the deadline and one after it, not for wo
   const phone = await join(s.student);
   await tick(); await flush(); sent = [];
   const row = await AssignmentUser.findByPk(s.assignmentId);
-  await row.update({ dueAt: new Date(Date.now() + 3600_000), isManual: true });
+  await row.update({ dueAt: new Date(Date.now() + 3600_000), unlockNotifiedAt: new Date(Date.now() - 86400_000), availableAt: new Date(Date.now() - 86400_000), isManual: true });
   await tick(); await tick(); await flush();
   expect(titles(phone)).toEqual(['Reminder: task pending']);
   sent = [];
@@ -97,11 +97,45 @@ test('no message to an ended session or an inactive account', async () => {
   await flush();
   expect(titles(phone)).toEqual([]);
 });
+test('a deleted account gets nothing and does not hold up the others', async () => {
+  const s = await scenario(admin); const other = await scenario(admin);
+  const [gone, phone] = [await join(s.student), await join(other.student)];
+  ok(await admin.del(`/admin/users/${s.student.user.id}`), 204);
+  for (const c of [s.student, other.student]) await Notification.create({ userId: c.user.id, type: 'evaluated', title: 'after delete', pushDue: true });
+  await processPush();
+  expect(titles(gone)).toEqual([]);
+  expect(titles(phone)).toContain('after delete');
+});
+test('one person, several devices: all get it, one can be switched off alone', async () => {
+  const s = await scenario(admin);
+  const [a, b] = [await join(s.student), await join(s.student)];
+  const note = () => Notification.create({ userId: s.student.user.id, type: 'evaluated', title: 'both', pushDue: true });
+  await note(); await processPush();
+  expect([titles(a), titles(b)]).toEqual([['both'], ['both']]);
+  ok(await s.student.post('/notifications/push/remove', { endpoint: a }), 204);
+  sent = []; await note(); await processPush();
+  expect([titles(a), titles(b)]).toEqual([[], ['both']]);
+  for (let i = 0; i < 12; i += 1) await join(s.student);
+  expect(await PushSubscription.count({ where: { userId: s.student.user.id } })).toBe(10);
+});
+test('a link from a notification gives no access by itself', async () => {
+  const a = await scenario(admin); const b = await scenario(admin);
+  ok(await upload(a.student, a.assignmentId, fixture('valid.mp4')));
+  const { id } = ok(await a.student.post(`/student/tasks/${a.assignmentId}/submit`, {}), 201);
+  const { items: [{ id: submissionId }] } = ok(await admin.get('/admin/submissions'));
+  expect(id ?? submissionId).toBeTruthy();
+  expect((await b.student.get(`/student/tasks/${a.assignmentId}`)).status).toBe(404);
+  expect((await b.student.get(`/student/submissions/${submissionId}`)).status).toBe(404);
+  expect((await b.student.get(`/admin/submissions/${submissionId}`)).status).toBe(403);
+  const n = await Notification.findOne({ where: { userId: a.student.user.id } });
+  expect((await b.student.post(`/notifications/${n.id}/read`)).status).toBe(404);
+});
 test('refused devices are removed, short failures are tried again, read notices are not sent', async () => {
   const s = await scenario(admin);
   const phone = await join(s.student);
   const note = (extra) => Notification.create({ userId: s.student.user.id, type: 'evaluated', title: 'x', pushDue: true, ...extra });
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  await flush(); // nothing left from earlier tests
   answer = fail(503); await note(); expect(await processPush()).toEqual({ retry: 1 });
   expect(log.mock.calls.flat().join()).not.toContain(phone);
   expect(await processPush()).toEqual({}); // waits first

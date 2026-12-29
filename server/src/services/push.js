@@ -89,9 +89,9 @@ const plan = (now) => sequelize.transaction(async (transaction) => {
   await Notification.update({ pushDue: false }, { where: { id: rows.map((n) => n.id) }, transaction, silent: true });
 });
 
-/** A notice that was read, or whose task was sent in meanwhile, would only confuse. */
+/** A notice that was read, or whose task was sent in meanwhile, would only confuse. A deleted account has no user here. */
 async function isUseless({ notification: n, subscription: d }, now) {
-  if (n.readAt || now - n.createdAt > USEFUL_MS || n.userId !== d.userId || d.user.status !== 'active' || d.session.revokedAt) return true;
+  if (n.readAt || now - n.createdAt > USEFUL_MS || n.userId !== d.userId || d.user?.status !== 'active' || d.session.revokedAt) return true;
   const task = ['task_assigned', 'deadline', 'task_pending'].includes(n.type) && /^\/my-tasks\/(\d+)$/.exec(n.link ?? '')?.[1];
   if (!task) return false;
   const row = await AssignmentUser.findByPk(task);

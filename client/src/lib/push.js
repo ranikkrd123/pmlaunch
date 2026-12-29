@@ -64,6 +64,16 @@ export async function turnOffPush() {
   write(OFF, true);
   update({ status: 'off' });
 }
+/** On signing out, also without internet: this device forgets its connection and hides what it still shows. The next sign-in connects again. */
+export async function dropPush() {
+  if (!supported) return;
+  try {
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (!registration) return;
+    (await registration.getNotifications()).forEach((n) => n.close());
+    await (await registration.pushManager.getSubscription())?.unsubscribe();
+  } catch { /* the server also stops sending when the session ends */ }
+}
 export async function testPush() {
   const device = await current();
   const { data } = await api.post('/notifications/push/test', { endpoint: device?.endpoint ?? '' });

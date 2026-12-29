@@ -111,10 +111,19 @@ test('overdue is marked once, reported to the admin and cleared by a new deadlin
 });
 test('deadline reminder is sent once', async () => {
   const s = await scenario(admin);
-  await AssignmentUser.update({ dueAt: new Date(Date.now() + 3600_000) }, { where: { id: s.assignmentId } });
+  await AssignmentUser.update({ dueAt: new Date(Date.now() + 3600_000), unlockNotifiedAt: new Date(Date.now() - 86400_000), availableAt: new Date(Date.now() - 86400_000) }, { where: { id: s.assignmentId } });
   await tick();
   await tick();
   expect(await Notification.count({ where: { userId: s.student.user.id, type: 'deadline' } })).toBe(1);
+});
+test('a reminder does not come together with the announcement of the task', async () => {
+  const s = await scenario(admin);
+  const count = () => Notification.count({ where: { userId: s.student.user.id, type: 'deadline' } });
+  const set = (told, due) => AssignmentUser.update({ unlockNotifiedAt: told, availableAt: told, dueAt: due }, { where: { id: s.assignmentId } });
+  const t = new Date('2026-06-01T12:30:00Z'); const later = (h) => new Date(+t + h * 3600_000);
+  await set(later(0.05), later(6)); // told at 18:03, deadline at 24:00, reminders from 6 hours before
+  await tick(later(0.2)); await tick(later(4.9)); expect(await count()).toBe(0);
+  await tick(later(5.1)); await tick(later(5.2)); expect(await count()).toBe(1);
 });
 test('content with student work cannot be deleted', async () => {
   const s = await scenario(admin);
