@@ -30,6 +30,7 @@ export default function Schedule() {
       return (
         <>
           <PageHeader title={program.title} sub={<><Link to={`/admin/users/${id}`}>{student.fullName}</Link>, started {date(e.startDate)}, {UNLOCK_ALL.find((o) => o.value === e.unlockMode).label.toLowerCase()} at {e.unlockTime}</>}>
+            <Link className="btn btn-outline-secondary" to={`/admin/users/${id}/programs/${programId}/completion`}>Completion</Link>
             <button type="button" className="btn btn-outline-secondary" onClick={() => setDialog({ plan: true })}>Change schedule</button>
             {paused ? <button type="button" className="btn btn-primary" onClick={() => setDialog({ resume: true })}>Resume program</button> : <button type="button" className="btn btn-outline-secondary" onClick={() => setDialog({ pause: true })}>Pause program</button>}
           </PageHeader>

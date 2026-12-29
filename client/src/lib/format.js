@@ -37,3 +37,5 @@ export const FEEDBACK_LABELS = {
   didWell: 'What went well', grammarMistakes: 'Grammar mistakes', pronunciationMistakes: 'Pronunciation mistakes', incorrectSentences: 'Incorrect sentences',
   correctedSentences: 'Corrected sentences', areasForImprovement: 'Areas for improvement', nextAttemptInstructions: 'Instructions for next attempt',
 };
+/** Name of a task with its place. The final assessment is not a numbered day. */
+export const dayText = (t) => `${t.dayNumber == null ? 'Final assessment' : `Day ${t.dayNumber}`}: ${t.title}`;

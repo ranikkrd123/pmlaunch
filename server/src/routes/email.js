@@ -79,7 +79,7 @@ r.post('/retry-failed', async (req, res) => {
 
 r.get('/types', async (_req, res) => {
   const { disabledTypes } = await getEmailSettings();
-  res.json(Object.entries(TYPES).map(([id, t]) => ({ id, label: t.label, group: t.group, mandatory: Boolean(t.mandatory), studentChoice: Boolean(t.preference), enabled: t.mandatory || !disabledTypes.includes(id) })));
+  res.json(Object.entries(TYPES).map(([id, t]) => ({ id, label: t.label, group: t.group, mandatory: Boolean(t.mandatory), studentChoice: Boolean(t.preference), adminChoice: Boolean(t.adminChoice), enabled: t.mandatory || !disabledTypes.includes(id) })));
 });
 r.get('/types/:type/preview', async (req, res) => {
   if (!Object.hasOwn(TYPES, req.params.type)) throw notFound('Email type');

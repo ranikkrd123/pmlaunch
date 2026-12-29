@@ -83,7 +83,7 @@ try {
   const student = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   await login(student, studentEmail, 'Student123');
   await heading(student, 'Welcome, Asha'); step('Student logs in');
-  await student.getByText('Day 1: Self Introduction').waitFor(); step('sees Day 1');
+  await student.locator('.goal-task').getByText('Day 1: Self Introduction').waitFor(); step('sees Day 1');
   await shot(student, 'student-dashboard');
   await student.getByRole('link', { name: 'Start task' }).click();
   await heading(student, 'Requirements'); step('opens the assignment');
@@ -171,8 +171,8 @@ try {
       await shot(page, `${label}${url.replace(/[/?=&]/g, '_')}`);
     }
   };
-  const adminPages = ['dashboard', 'users', 'users/create', 'programs', 'phases', 'days', 'tasks', 'tasks/create', 'questions', 'assignments', 'submissions', 'evaluations', 'reports?type=task', 'notifications', 'settings', 'activity-logs', 'profile'].map((p) => `/admin/${p}`);
-  const studentPages = ['/dashboard', '/my-programs', '/my-tasks', '/my-submissions', '/my-results', '/my-progress', '/notifications', '/profile'];
+  const adminPages = ['dashboard', 'users', 'users/create', 'programs', 'phases', 'days', 'tasks', 'tasks/create', 'questions', 'assignments', 'submissions', 'evaluations', 'reports?type=task', 'weekly-reports', 'certificates', 'notifications', 'settings', 'activity-logs', 'profile'].map((p) => `/admin/${p}`);
+  const studentPages = ['/dashboard', '/my-programs', '/my-tasks', '/my-submissions', '/my-results', '/my-progress', '/my-reports', '/final-assessment', '/notifications', '/profile'];
   const half = Math.ceil(adminPages.length / 2);
   const tabs = [['desktop', 1360, adminPages.slice(0, half)], ['desktop', 1360, adminPages.slice(half)], ['phone', 390, adminPages.slice(0, half)], ['phone', 390, adminPages.slice(half)]].map(async ([label, width, urls]) => {
     const tab = await admin.context().newPage();

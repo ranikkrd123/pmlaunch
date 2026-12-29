@@ -119,10 +119,11 @@ async function platformHealth({ userId, programId }) {
   const now = new Date();
   const today = localNow().startOf('day').toJSDate();
   const weekStart = localNow().startOf('week').minus({ weeks: 7 });
-  const [work, totals, sent, uploads, resources, failed, settings] = await Promise.all([
-    loadWork({ userId, programId }), trainingTotals({ userId, programId }), loadSubmissions({ userId, programId, kind: 'all' }),
+  const [everything, totals, sent, uploads, resources, failed, settings] = await Promise.all([
+    loadWork({ userId, programId, kind: 'all' }), trainingTotals({ userId, programId }), loadSubmissions({ userId, programId, kind: 'all' }),
     SubmissionFile.sum('sizeBytes'), Resource.sum('sizeBytes'), EmailMessage.count({ where: { deliveryStatus: 'FAILED' } }), getEmailSettings(),
   ]);
+  const work = everything.filter((w) => w.task.day.kind === 'training');
   const lastSent = new Map();
   for (const s of sent) lastSent.set(s.userId, Math.max(lastSent.get(s.userId) ?? 0, +s.submittedAt));
   const byUser = new Map();
@@ -132,7 +133,7 @@ async function platformHealth({ userId, programId }) {
     .sort((a, b) => b.reasons.length - a.reasons.length);
   const weekOf = (d) => DateTime.fromJSDate(d, { zone }).startOf('week').toISODate();
   const sentIn = tally(sent.map((s) => weekOf(s.submittedAt)));
-  const approvedIn = tally(work.filter((w) => w.completedAt).map((w) => weekOf(w.completedAt)));
+  const approvedIn = tally(everything.filter((w) => w.completedAt).map((w) => weekOf(w.completedAt)));
   const used = Number(uploads) + Number(resources);
   return {
     stats: {

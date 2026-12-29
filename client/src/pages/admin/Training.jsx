@@ -85,7 +85,7 @@ export function ProgramDetail() {
       return (
         <>
           <PageHeader title={p.title} sub={<span className="d-inline-flex gap-2 align-items-center"><Status value={p.status} />{p.durationDays} days</span>}>
-            <button type="button" className="btn btn-outline-secondary" onClick={() => setDialog('program')}>Edit</button><button type="button" className="btn btn-outline-danger" onClick={() => setDialog('delete')}>Delete</button><button type="button" className="btn btn-outline-secondary" onClick={() => setDialog({ phase: null })}>Add phase</button><AssignButton programId={id} days={p.durationDays} disabled={!ready.data?.ready || p.status !== 'published'} />
+            <button type="button" className="btn btn-outline-secondary" onClick={() => setDialog('program')}>Edit</button><button type="button" className="btn btn-outline-danger" onClick={() => setDialog('delete')}>Delete</button><button type="button" className="btn btn-outline-secondary" onClick={() => setDialog({ phase: null })}>Add phase</button><Link className="btn btn-outline-secondary" to={`/admin/programs/${id}/assessment`}>Final assessment</Link><AssignButton programId={id} days={p.durationDays} disabled={!ready.data?.ready || p.status !== 'published'} />
           </PageHeader>
           {ready.data && <ReadinessNote data={ready.data} />}
           {p.description && <p className="pre">{p.description}</p>}

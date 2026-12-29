@@ -107,7 +107,7 @@ function Types() {
     <>
       <Async q={q}>{(all) => <div className="d-grid gap-3">{Object.entries(GROUPS).map(([group, title]) => (
         <Card key={group} title={title} flush><DataTable rows={all.filter((t) => t.group === group)} columns={[
-          { label: 'Email', render: (t) => <>{t.label}{t.studentChoice && <div className="small text-secondary">Students can switch this off</div>}</> },
+          { label: 'Email', render: (t) => <>{t.label}{t.studentChoice && <div className="small text-secondary">Students can switch this off</div>}{t.adminChoice && <div className="small text-secondary">Each administrator can switch this off</div>}</> },
           { label: 'Sending', render: (t) => (t.mandatory ? <span className="text-secondary">Always on</span> : <label className="form-check form-switch mb-0"><input type="checkbox" role="switch" className="form-check-input" checked={t.enabled} disabled={busy} aria-label={`${t.label}: ${title}`} onChange={() => toggle(t, all)} /> {t.enabled ? 'On' : 'Off'}</label>) },
           { label: '', end: true, render: (t) => <button type="button" className="btn btn-link btn-sm" aria-label={`Preview: ${t.label}`} onClick={() => setOpen(t)}>Preview</button> },
         ]} /></Card>
@@ -157,6 +157,7 @@ function ScheduleForm({ s }) {
           <fieldset className="mb-3"><legend className="form-label fs-6">Remind this many days after</legend>{[...new Set([...DAYS, ...v.overdueDays])].map((d) => <label key={d} className="form-check form-check-inline"><input type="checkbox" className="form-check-input" checked={v.overdueDays.includes(d)} onChange={(e) => set({ overdueDays: e.target.checked ? [...v.overdueDays, d] : v.overdueDays.filter((x) => x !== d) })} /> {d}</label>)}</fieldset>
           <Field className="" label="Time" type="time" {...bind('overdueTime')} />
         </Card>
+        <Card title="Limits"><Field label="Reminders for one task" type="number" min="1" max="10" hint="After this many, the student gets no more reminders for that task." {...bind('maxRemindersPerTask')} /><Field className="" label="Reminders for one student in a day" type="number" min="1" max="20" hint="The most urgent tasks come first." {...bind('maxRemindersPerDay')} /></Card>
       </div>
       <SubmitButton busy={form.busy}>Save schedule</SubmitButton>
       <p className="small text-secondary mt-2">All times are in the time zone of the platform. Approved, locked and paused work gets no reminders. Weekly reports go out when their cron job runs.</p>

@@ -50,3 +50,12 @@ export async function openFile(id, type = 'files') {
   a.click();
   a.remove();
 }
+/** Saves a file made by the server, such as a report or certificate. */
+export async function download(url, fileName, params) {
+  const { data } = await api.get(url, { params, responseType: 'blob' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(data);
+  a.download = fileName;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}

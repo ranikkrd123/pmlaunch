@@ -89,9 +89,9 @@ export function UserDetail() {
               {u.enrollments.length > 0 && programs.length > u.enrollments.length && <div className="panel-body"><AssignButton userId={id} disabled={u.status !== 'active'} /></div>}
             </Card>
           </div>
-          <PageHeader title="Performance"><Link className="btn btn-outline-secondary" to={`/admin/submissions?userId=${id}`}>Submissions</Link><Link className="btn btn-outline-secondary" to={`/admin/reports?type=student&userId=${id}`}>Report</Link></PageHeader>
+          <PageHeader title="Performance"><Link className="btn btn-outline-secondary" to={`/admin/submissions?tab=all&userId=${id}`}>Submissions</Link><Link className="btn btn-outline-secondary" to={`/admin/weekly-reports?userId=${id}`}>Weekly reports</Link><Link className="btn btn-outline-secondary" to={`/admin/reports?type=student&userId=${id}`}>Report</Link></PageHeader>
           <div className="filters"><Select name="programId" label="All programs" value={filters.programId} options={programs} onChange={setFilter} /><DateRange filters={filters} setFilter={setFilter} /></div>
-          <Async q={stats}>{(d) => <Analytics data={d} />}</Async>
+          <Async q={stats}>{(d) => <Analytics data={d} submissionLink={(x) => `/admin/submissions/${x}/review`} />}</Async>
         </div>
         {dialog === 'edit' && <FormModal title="Edit user" initial={{ fullName: u.fullName, email: u.email, phone: u.phone ?? '', status: u.status }} onClose={close} onSave={async (v) => { await api.put(`/admin/users/${id}`, v); saved('User saved'); }}>{(f) => <UserFields bind={f.bind} />}</FormModal>}
         {dialog === 'password' && <FormModal title="Reset password" initial={{ password: '' }} saveLabel="Set password" onClose={close} onSave={async (v) => { await api.put(`/admin/users/${id}/password`, v); saved('Password changed'); }}>{(f) => <Field label="New password" autoComplete="off" required hint="The student is signed out everywhere." {...f.bind('password')} />}</FormModal>}

@@ -1,6 +1,8 @@
+import { Link } from 'react-router-dom';
 import { openFile } from '../lib/api.js';
 import { FEEDBACK_LABELS, bytes, date, dateTime, duration, shortDate } from '../lib/format.js';
 import { ChartCard } from './charts.jsx';
+import { ProgramProgress } from './program.jsx';
 import { Card, Icon, Stat, Status, VideoPlayer, useAction } from './ui.jsx';
 
 /** Files of a submission: videos play in place, documents download. */
@@ -37,7 +39,7 @@ export const PreviousEvaluations = ({ list }) => (list.length > 0 && (
 )) || null;
 
 /** Performance view shared by the student's own progress page and the admin's user page. */
-export function Analytics({ data }) {
+export function Analytics({ data, submissionLink }) {
   const { summary: s } = data;
   return (
     <div className="stack">
@@ -45,13 +47,18 @@ export function Analytics({ data }) {
         <Stat label="Assigned" value={s.total} /><Stat label="Submitted" value={s.submitted} /><Stat label="Approved" value={s.completed} /><Stat label="Needs revision" value={s.revision} /><Stat label="Overdue" value={s.overdue} />
         <Stat label="Average score" value={s.averageScore != null ? `${s.averageScore}%` : null} /><Stat label="Best score" value={s.bestScore != null ? `${s.bestScore}%` : null} /><Stat label="Lowest score" value={s.lowestScore != null ? `${s.lowestScore}%` : null} />
         <Stat label="On-time rate" value={s.consistencyPercent != null ? `${s.consistencyPercent}%` : null} note="Tasks sent before the deadline" />
+        <Stat label="Streak" value={data.streak.current === 1 ? '1 day' : `${data.streak.current} days`} note={`Days in a row with a submission. Longest: ${data.streak.longest}`} />
       </div>
+      {data.programs.map((p) => <Card key={p.programId} title={p.title} icon="mortarboard"><ProgramProgress p={p} paused={p.status === 'paused'} /></Card>)}
       <div className="cols-2">
         <ChartCard title="Daily activity" xLabel="Date" data={data.daily} x="date" format={shortDate} series={[{ key: 'submitted', label: 'Submitted' }, { key: 'completed', label: 'Approved' }]} emptyText="No activity in this period" />
         <ChartCard title="Score by submission (%)" xLabel="Submission" type="line" percent data={data.improvement} x="label" series={[{ key: 'score', label: 'Score' }]} emptyText="Scores appear after the first evaluation" />
         <ChartCard title="Average score by week (%)" xLabel="Week from" type="line" percent data={data.weekly} x="week" format={shortDate} series={[{ key: 'averageScore', label: 'Average score' }]} emptyText="Scores appear after the first evaluation" />
         <ChartCard title="Average score by phase (%)" xLabel="Phase" percent data={data.phases} x="title" series={[{ key: 'averageScore', label: 'Average score' }]} emptyText="Scores appear after the first evaluation" />
       </div>
+      {data.recentFeedback.length > 0 && <Card title="Recent feedback" icon="chat-left-text" flush>{data.recentFeedback.map((f) => (
+        <Link key={f.submissionId} className="list-row align-items-start" to={submissionLink(f.submissionId)}><span className="flex-grow-1 min-w-0"><span className="fw-semibold d-block">Day {f.dayNumber}: {f.title}</span>{f.didWell && <span className="d-block"><Icon name="hand-thumbs-up" /><span className="visually-hidden">Went well:</span> {f.didWell}</span>}{f.improve && <span className="d-block text-secondary"><Icon name="bullseye" /><span className="visually-hidden">To improve:</span> {f.improve}</span>}</span><span className="text-end"><b className="d-block">{f.score}%</b><Status value={f.decision} /></span></Link>
+      ))}</Card>}
       {data.phases.length > 0 && <Card title="Phases" flush>{data.phases.map((p) => <div key={p.phaseId} className="list-row"><span className="flex-grow-1">{p.title}</span><span className="text-secondary">{p.completed} of {p.total} approved</span></div>)}</Card>}
     </div>
   );

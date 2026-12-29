@@ -64,6 +64,8 @@ export function Ring({ value, label }) {
     </div>
   );
 }
+/** The small box with the day number in front of a task. */
+export const DayNo = ({ n, className = 'day-no' }) => <span className={className}>{n == null ? <>Final<b><Icon name="patch-check" /></b></> : <>Day<b>{n}</b></>}</span>;
 export const Stat = ({ label, value, note }) => <div className="stat"><div className="stat-label">{label}</div><div className="stat-value">{value ?? '–'}</div>{note && <div className="stat-note">{note}</div>}</div>;
 export const Progress = ({ value, label }) => (
   <div className="progress" role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin="0" aria-valuemax="100"><div className="progress-bar" style={{ width: `${value}%` }} /></div>
@@ -72,6 +74,7 @@ const STATUS = {
   assigned: ['Assigned', 'circle', 'neutral'], available: ['Available', 'unlock', 'neutral'], in_progress: ['In progress', 'circle-half', 'info'], submitted: ['Submitted', 'send', 'info'], under_review: ['Under review', 'eye', 'info'],
   revision_required: ['Revision required', 'arrow-repeat', 'warn'], approved: ['Approved', 'check-circle', 'good'], completed: ['Completed', 'check-circle-fill', 'good'], overdue: ['Overdue', 'exclamation-circle', 'bad'],
   locked: ['Locked', 'lock', 'neutral'], draft: ['Draft', 'pencil', 'neutral'], published: ['Published', 'broadcast', 'good'], archived: ['Archived', 'archive', 'neutral'], active: ['Active', 'check-circle', 'good'],
+  passed: ['Passed', 'check-circle-fill', 'good'], issued: ['Issued', 'award', 'good'], ready: ['Waiting for your approval', 'hourglass-split', 'warn'], valid: ['Valid', 'check-circle', 'good'], withdrawn: ['Withdrawn', 'x-circle', 'bad'],
   inactive: ['Inactive', 'slash-circle', 'neutral'], paused: ['Paused', 'pause-circle', 'warn'], final: ['Final', 'check-circle', 'good'],
   PENDING: ['Waiting', 'hourglass-split', 'neutral'], SENDING: ['Sending', 'send', 'info'], SENT: ['Accepted', 'check-circle', 'good'], RETRY_SCHEDULED: ['Retry planned', 'arrow-repeat', 'warn'], FAILED: ['Failed', 'x-circle', 'bad'], CANCELLED: ['Not sent', 'slash-circle', 'neutral'],
   not_configured: ['Not configured', 'exclamation-circle', 'warn'], not_checked: ['Not checked', 'question-circle', 'neutral'], working: ['Working', 'check-circle', 'good'], not_working: ['Not working', 'x-circle', 'bad'],

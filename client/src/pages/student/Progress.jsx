@@ -7,5 +7,5 @@ export default function Progress() {
   const [filters, setFilter] = useFilters();
   const q = useFetch('/student/progress', filters);
   const programs = (useFetch('/student/programs').data ?? []).map((p) => ({ value: String(p.programId), label: p.programTitle }));
-  return <><PageHeader title="My progress" /><div className="filters">{programs.length > 1 && <Select name="programId" label="All programs" value={filters.programId} options={programs} onChange={setFilter} />}<DateRange filters={filters} setFilter={setFilter} /></div><Async q={q}>{(d) => <Analytics data={d} />}</Async></>;
+  return <><PageHeader title="My progress" /><div className="filters">{programs.length > 1 && <Select name="programId" label="All programs" value={filters.programId} options={programs} onChange={setFilter} />}<DateRange filters={filters} setFilter={setFilter} /></div><Async q={q}>{(d) => <Analytics data={d} submissionLink={(id) => `/my-submissions/${id}`} />}</Async></>;
 }

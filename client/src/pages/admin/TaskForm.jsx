@@ -30,6 +30,7 @@ function Editor({ task, initial, reload }) {
   const [confirm, setConfirm] = useState(false);
   const form = useForm(initial);
   const { values: v, set, bind, errors } = form;
+  const exam = task?.day.kind === 'assessment';
   const programs = usePrograms();
   const tree = useProgramTree(v.programId);
   const file = useRef(null);
@@ -64,7 +65,7 @@ function Editor({ task, initial, reload }) {
     <form noValidate onSubmit={(e) => { e.preventDefault(); save(task?.status ?? 'draft'); }}>
       <PageHeader title={task ? 'Edit task' : 'Create task'} sub={task && <Status value={task.status} />}>
         {task && <Link className="btn btn-outline-secondary" to={`/admin/assignments?taskId=${task.id}`}>Students</Link>}
-        {task && <button type="button" className="btn btn-outline-secondary" disabled={busyAction} onClick={() => run(async () => { const { data } = await api.post(`/admin/tasks/${task.id}/duplicate`); navigate(`/admin/tasks/${data.id}`); }, 'Task duplicated as a draft')}>Duplicate</button>}
+        {task && !exam && <button type="button" className="btn btn-outline-secondary" disabled={busyAction} onClick={() => run(async () => { const { data } = await api.post(`/admin/tasks/${task.id}/duplicate`); navigate(`/admin/tasks/${data.id}`); }, 'Task duplicated as a draft')}>Duplicate</button>}
         {task && <button type="button" className="btn btn-outline-danger" onClick={() => setConfirm(true)}>Delete</button>}
         <button type="button" className="btn btn-outline-secondary" disabled={form.busy} onClick={() => save('draft')}>{task?.status === 'published' ? 'Unpublish' : 'Save draft'}</button>
         <button type="button" className="btn btn-primary" disabled={form.busy} onClick={() => save('published')}>{task?.status === 'published' ? 'Save changes' : 'Publish'}</button>
@@ -74,8 +75,8 @@ function Editor({ task, initial, reload }) {
         <div className="stack">
           <Card title="Task">
             <Field label="Title" required {...bind('title')} />
-            <div className="row"><Field className="mb-3 col-sm-6" label="Program" options={[{ value: '', label: 'Choose a program' }, ...programs]} {...bind('programId')} onChange={(e) => set({ programId: e.target.value, trainingDayId: '' })} />
-              <Field className="mb-3 col-sm-6" label="Day" required disabled={!v.programId} options={[{ value: '', label: 'Choose a day' }, ...tree.days.map((d) => ({ value: d.id, label: `Day ${d.dayNumber}: ${d.title} (${d.phaseTitle})` }))]} {...bind('trainingDayId')} /></div>
+            {exam ? <p className="text-secondary">Part of the <Link to={`/admin/programs/${task.program.id}/assessment`}>final assessment</Link>.</p> : <div className="row"><Field className="mb-3 col-sm-6" label="Program" options={[{ value: '', label: 'Choose a program' }, ...programs]} {...bind('programId')} onChange={(e) => set({ programId: e.target.value, trainingDayId: '' })} />
+              <Field className="mb-3 col-sm-6" label="Day" required disabled={!v.programId} options={[{ value: '', label: 'Choose a day' }, ...tree.days.map((d) => ({ value: d.id, label: `Day ${d.dayNumber}: ${d.title} (${d.phaseTitle})` }))]} {...bind('trainingDayId')} /></div>}
             <Field label="Description" as="textarea" rows="2" {...bind('description')} /><Field label="Learning objectives" as="textarea" rows="3" hint="One per line" {...bind('learningObjectives')} /><Field label="Explanation" as="textarea" rows="5" hint="Simple English, with Hindi where it helps" {...bind('explanation')} /><Field className="" label="Practical examples" as="textarea" rows="4" {...bind('examples')} />
           </Card>
           <Card title="What the student does">
@@ -118,10 +119,10 @@ function Editor({ task, initial, reload }) {
             ))}
             <div className={total === Number(v.maxMarks) ? 'text-secondary' : 'text-danger'}>Criteria total: {total} of {v.maxMarks || 0}</div>{errors.criteria && <div className="text-danger small">{errors.criteria}</div>}
           </Card>
-          <Card title="Schedule">
+          {!exam && <Card title="Schedule">
             <Field label="Days to complete" type="number" min="1" hint="1 = due at the end of the day it opens. Empty uses the default in Settings." {...bind('dueInDays')} />
             <Field label="Fixed opening time" type="datetime-local" hint="Empty: opens by each student's schedule." {...bind('availableFrom')} /><Field className="" label="Fixed due time" type="datetime-local" {...bind('dueAt')} />
-          </Card>
+          </Card>}
         </div>
       </div>
       {confirm && <Confirm danger title="Delete this task?" body="Tasks that students have worked on cannot be deleted. Unpublish them instead." action="Delete" onClose={() => setConfirm(false)} onConfirm={async () => { await api.delete(`/admin/tasks/${task.id}`); toast('Task deleted'); navigate('/admin/tasks'); }} />}

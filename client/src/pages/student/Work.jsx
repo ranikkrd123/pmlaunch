@@ -5,7 +5,7 @@ import { LearningPath } from '../../components/play.jsx';
 import { DayMap, ProgramProgress } from '../../components/program.jsx';
 import { Async, Card, DataTable, Empty, PageHeader, Pager, Progress, Status, statusLabel } from '../../components/ui.jsx';
 import { Answers, EvaluationResult, PreviousEvaluations, SubmissionFiles } from '../../components/work.jsx';
-import { date, dateTime } from '../../lib/format.js';
+import { date, dateTime, dayText } from '../../lib/format.js';
 import { useFetch, useFilters } from '../../lib/hooks.js';
 
 const GROUPS = [['', 'All'], ['pending', 'To do'], ['review', 'Under review'], ['completed', 'Completed']];
@@ -17,7 +17,7 @@ export function MyTasks() {
       <PageHeader title="My tasks" />
       <ul className="nav nav-pills mb-3 gap-1">{GROUPS.map(([v, l]) => <li key={v} className="nav-item"><button type="button" className={`btn btn-sm ${(filters.group ?? '') === v ? 'btn-primary' : 'btn-light'}`} aria-pressed={(filters.group ?? '') === v} onClick={() => setFilter({ group: v })}>{l}</button></li>)}</ul>
       <Card flush><Async q={q}>{(d) => <><DataTable rows={d.items} empty={<Empty icon="list-task" title="No tasks here">New tasks open by your training schedule.</Empty>} columns={[
-        { label: 'Task', render: (a) => <Link className="fw-semibold text-decoration-none" to={`/my-tasks/${a.id}`}>Day {a.task.dayNumber}: {a.task.title}</Link> }, { label: 'Phase', render: (a) => a.task.phaseTitle }, { label: 'Due', render: (a) => dateTime(a.dueAt) }, { label: 'Status', render: (a) => <Status value={a.status} /> }, { label: 'Score', end: true, render: (a) => (a.score != null ? `${a.score}%` : '–') },
+        { label: 'Task', render: (a) => <Link className="fw-semibold text-decoration-none" to={`/my-tasks/${a.id}`}>{dayText(a.task)}</Link> }, { label: 'Phase', render: (a) => a.task.phaseTitle }, { label: 'Due', render: (a) => dateTime(a.dueAt) }, { label: 'Status', render: (a) => <Status value={a.status} /> }, { label: 'Score', end: true, render: (a) => (a.score != null ? `${a.score}%` : '–') },
       ]} /><Pager data={d} onPage={(page) => setFilter({ page })} /></>}</Async></Card>
     </>
   );
@@ -53,7 +53,7 @@ export function MyProgram() {
   );
 }
 const submissionColumns = [
-  { label: 'Task', render: (s) => <Link className="fw-semibold text-decoration-none" to={`/my-submissions/${s.id}`}>Day {s.task.dayNumber}: {s.task.title}</Link> }, { label: 'Attempt', end: true, render: (s) => s.submissionNumber }, { label: 'Submitted', render: (s) => dateTime(s.submittedAt) },
+  { label: 'Task', render: (s) => <Link className="fw-semibold text-decoration-none" to={`/my-submissions/${s.id}`}>{dayText(s.task)}</Link> }, { label: 'Attempt', end: true, render: (s) => s.submissionNumber }, { label: 'Submitted', render: (s) => dateTime(s.submittedAt) },
   { label: 'Status', render: (s) => <Status value={s.status} /> }, { label: 'Marks', end: true, render: (s) => (s.totalMarks == null ? '–' : `${s.totalMarks} / ${s.maxMarks}`) },
 ];
 export function MySubmissions() {
@@ -73,7 +73,7 @@ export function MySubmission() {
   return (
     <Async q={q}>{(s) => (
       <>
-        <PageHeader title={`Day ${s.task.dayNumber}: ${s.task.title}`} sub={`Attempt ${s.submissionNumber}, submitted ${dateTime(s.submittedAt)}`}><Status value={s.status} /></PageHeader>
+        <PageHeader title={dayText(s.task)} sub={`Attempt ${s.submissionNumber}, submitted ${dateTime(s.submittedAt)}`}><Status value={s.status} /></PageHeader>
         {s.status === 'revision_required' && s.history[0].id === s.id && <div className="alert alert-warning d-flex flex-wrap gap-2 align-items-center"><span className="flex-grow-1"><b>Your trainer asked for a revision.</b> Read the feedback, then submit a new version. This one stays saved.</span><Link className="btn btn-primary" to={`/my-tasks/${s.assignmentId}`}>Submit again</Link></div>}
         <div className="review-grid">
           <div className="stack">{s.files.length > 0 && <Card><SubmissionFiles files={s.files} /></Card>}{s.answers.length > 0 && <Card title="Your answers"><Answers answers={s.answers} /></Card>}{s.studentNotes && <Card title="Your note"><div className="pre">{s.studentNotes}</div></Card>}</div>

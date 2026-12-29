@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom';
 import { Badges, InstallCard, LearningPath, Mascot, PlayStats, achievements, useApprovalParty } from '../../components/play.jsx';
 import { MonthCalendar } from '../../components/TrainingCalendar.jsx';
 import { ProgramFigures } from '../../components/program.jsx';
-import { Async, Card, Empty, GoalCard, Icon, Progress, Ring, Status, statusLabel } from '../../components/ui.jsx';
+import { Async, Card, DayNo, Empty, GoalCard, Icon, Progress, Ring, Status, statusLabel } from '../../components/ui.jsx';
 import { useAuth } from '../../lib/auth.jsx';
-import { SUBMISSION_TYPES, dateTime, relative, shortDate } from '../../lib/format.js';
+import { SUBMISSION_TYPES, dateTime, dayText, relative, shortDate } from '../../lib/format.js';
 import { useFetch } from '../../lib/hooks.js';
 
 const CTA = { assigned: 'Start task', in_progress: 'Continue', overdue: 'Do it now', revision_required: 'Submit again' };
@@ -15,7 +15,7 @@ const BAR = { completed: 'good', submitted: 'info', under_review: 'info', in_pro
 
 const Row = ({ a, note }) => (
   <Link className="lesson-row" to={`/my-tasks/${a.id}`}>
-    <span className="day-box">Day<b>{a.task.dayNumber}</b></span>
+    <DayNo n={a.task.dayNumber} className="day-box" />
     <span className={`lesson-text bar-${BAR[a.status] ?? 'open'}`}><b className="d-block text-truncate">{a.task.title}</b><small className="d-block text-secondary text-truncate">{a.task.phaseTitle}</small><small><span className="phone-status">{statusLabel(a.status)}, </span>{note}</small></span>
     <Status value={a.status} /><Icon name="chevron-right" />
   </Link>
@@ -28,7 +28,7 @@ function Goal({ d }) {
   if (!a) return <GoalCard title="Your daily learning goal"><p>{d.programs.length ? 'You are up to date. The next lesson opens by itself.' : 'Your trainer will assign a program. Your first lesson then appears here.'}</p>{done}</GoalCard>;
   return (
     <GoalCard title="Your daily learning goal" action={<Link className={`btn ${CTA[a.status] ? 'btn-primary' : 'btn-outline-secondary'}`} to={`/my-tasks/${a.id}`}>{CTA[a.status] ?? 'View'}<Icon name="arrow-right" className="ms-2" /></Link>}>
-      <p className="goal-task">Day {a.task.dayNumber}: {a.task.title}</p>
+      <p className="goal-task">{dayText(a.task)}</p>
       <p>{SUBMISSION_TYPES[a.task.submissionType]}{a.task.estimatedMinutes && `, about ${a.task.estimatedMinutes} min`}{a.dueAt && `, due ${dateTime(a.dueAt)}`}</p>
       {done}
     </GoalCard>

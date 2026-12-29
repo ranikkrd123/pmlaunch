@@ -34,15 +34,16 @@ export function AdminFilters({ show, filters, setFilter, clear, statuses = SUBMI
   const has = (k) => show.includes(k);
   const students = useStudents();
   const programs = usePrograms();
-  const tree = useProgramTree((has('phase') || has('day')) && filters.programId);
+  const programId = filters.programId || (programs.length === 1 ? programs[0].value : null); // with one program there is nothing to choose first
+  const tree = useProgramTree((has('phase') || has('day')) && programId);
   const active = Object.keys(filters).some((k) => k !== 'page');
   return (
     <div className="filters">
       {children}
       {has('user') && <Select name="userId" label="All students" value={filters.userId} options={students} onChange={setFilter} />}
       {has('program') && <Select name="programId" label="All programs" value={filters.programId} options={programs} onChange={(v) => setFilter({ ...v, phaseId: '', dayId: '' })} />}
-      {has('phase') && filters.programId && <Select name="phaseId" label="All phases" value={filters.phaseId} options={tree.phases.map((p) => ({ value: String(p.id), label: p.title }))} onChange={(v) => setFilter({ ...v, dayId: '' })} />}
-      {has('day') && filters.programId && <Select name="dayId" label="All days" value={filters.dayId} options={tree.days.filter((d) => !filters.phaseId || String(d.phaseId) === filters.phaseId).map((d) => ({ value: String(d.id), label: `Day ${d.dayNumber}: ${d.title}` }))} onChange={setFilter} />}
+      {has('phase') && programId && <Select name="phaseId" label="All phases" value={filters.phaseId} options={tree.phases.map((p) => ({ value: String(p.id), label: p.title }))} onChange={(v) => setFilter({ ...v, dayId: '' })} />}
+      {has('day') && programId && <Select name="dayId" label="All days" value={filters.dayId} options={tree.days.filter((d) => !filters.phaseId || String(d.phaseId) === filters.phaseId).map((d) => ({ value: String(d.id), label: `Day ${d.dayNumber}: ${d.title}` }))} onChange={setFilter} />}
       {has('status') && <Select name="status" label="Any status" value={filters.status} options={statuses.map((s) => ({ value: s, label: statusLabel(s) }))} onChange={setFilter} />}
       {has('dates') && <DateRange filters={filters} setFilter={setFilter} />}
       {active && <button type="button" className="btn btn-link btn-sm" onClick={clear}>Clear filters</button>}

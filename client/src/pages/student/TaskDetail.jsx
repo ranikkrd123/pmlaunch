@@ -22,7 +22,7 @@ function TaskPage({ t, reload, setData }) {
   const latest = t.submissions[0];
   return (
     <>
-      <PageHeader title={task.title} sub={`Day ${task.dayNumber}, ${task.phaseTitle}`}><Status value={t.status} /></PageHeader>
+      <PageHeader title={task.title} sub={task.dayNumber == null ? <Link to="/final-assessment">Final assessment</Link> : `Day ${task.dayNumber}, ${task.phaseTitle}`}><Status value={t.status} /></PageHeader>
       {t.revisionOf && <Revision id={t.revisionOf} />}
       {!t.canEdit && latest && <div className="alert alert-light border d-flex flex-wrap gap-2 align-items-center"><span className="flex-grow-1">Submitted {dateTime(latest.submittedAt)}.</span><Link to={`/my-submissions/${latest.id}`}>View submission and result</Link></div>}
       <div className="task-grid">

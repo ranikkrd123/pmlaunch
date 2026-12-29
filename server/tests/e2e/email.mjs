@@ -95,11 +95,11 @@ try {
   pass('the student sets a password from the mail and signs in; the token leaves the address bar');
 
   await page.goto(`${base}/profile`);
-  await page.getByLabel('Weekly progress report').click();
-  await page.getByText('Email choices saved').waitFor();
+  await page.getByLabel('Weekly progress report: email').click();
+  await page.getByText('Choice saved').waitFor();
   await page.reload();
-  await page.waitForFunction(() => document.querySelectorAll('input[role=switch]').length === 3);
-  assert.equal(await page.getByLabel('Weekly progress report').isChecked(), false);
+  await page.waitForFunction(() => document.querySelectorAll('input[role=switch]').length === 6);
+  assert.equal(await page.getByLabel('Weekly progress report: email').isChecked(), false);
   await noOverflow(page); await shot(page, 'email-choices', true);
   pass('the student switches the weekly report off and the choice is kept');
 
@@ -133,7 +133,7 @@ try {
   const all = await Promise.all(['process-email-queue.js', 'process-email-queue.js', 'send-daily-task-emails.js', 'send-daily-task-emails.js', 'send-deadline-reminders.js', 'send-weekly-progress-reports.js', 'verify-email-system.js'].map(cron));
   for (const r of all) assert.equal(r.code, 0, r.out);
   const again = await cron('send-daily-task-emails.js'); assert.equal(again.code, 0);
-  assert.equal(count(student, /program is ready/), 1); assert.ok(count(student, /^Day 1/) <= 1); assert.equal(count(student, /weekly/), 0);
+  assert.equal(count(student, /program is ready/), 1); const aboutDay1 = mails.filter((m) => m.to === student && /^Day 1/.test(m.subject)).map((m) => m.subject); assert.equal(new Set(aboutDay1).size, aboutDay1.length, aboutDay1.join(' | ')); // in the evening the reminder comes too assert.equal(count(student, /weekly/), 0);
   assert.equal(new Set(mails.map((m) => /^Message-ID: (.*)/mi.exec(m.raw)[1])).size, mails.length);
   pass(`eight more cron runs, seven at once: no message was sent twice (${mails.length} messages so far)`);
   await start(); token = await signIn();

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ASSIGNMENT_STATUS, AdminFilters, Select } from '../../components/filters.jsx';
 import { Async, Card, Confirm, DataTable, Empty, Field, FormModal, PageHeader, Pager, Status, useToast } from '../../components/ui.jsx';
 import { api } from '../../lib/api.js';
-import { dateTime, fromLocalInput, toLocalInput } from '../../lib/format.js';
+import { dateTime, dayText, fromLocalInput, toLocalInput } from '../../lib/format.js';
 import { useFetch, useFilters } from '../../lib/hooks.js';
 
 const EDITABLE = ['assigned', 'in_progress', 'overdue', 'revision_required'];
@@ -25,7 +25,7 @@ export default function Assignments() {
       <AdminFilters show={['user', 'program', 'phase', 'status']} statuses={ASSIGNMENT_STATUS} {...{ filters, setFilter, clear }}><Select name="taskId" label="All tasks" value={filters.taskId} options={tasks} onChange={setFilter} /></AdminFilters>
       <Card flush><Async q={q}>{(d) => (
         <><DataTable rows={d.items} empty={<Empty icon="person-check" title="No assignments found">Assign a program to a user, or assign a task manually.</Empty>} columns={[
-          { label: 'Task', render: (a) => <span className="fw-semibold">Day {a.task.dayNumber}: {a.task.title}</span> }, { label: 'Student', render: (a) => a.user.fullName }, { label: 'Source', render: (a) => (a.isManual ? 'Manual' : 'Schedule') }, { label: 'Opens', render: (a) => dateTime(a.availableAt) }, { label: 'Due', render: (a) => dateTime(a.dueAt) },
+          { label: 'Task', render: (a) => <span className="fw-semibold">{dayText(a.task)}</span> }, { label: 'Student', render: (a) => a.user.fullName }, { label: 'Source', render: (a) => (a.isManual ? 'Manual' : 'Schedule') }, { label: 'Opens', render: (a) => dateTime(a.availableAt) }, { label: 'Due', render: (a) => dateTime(a.dueAt) },
           { label: 'Status', render: (a) => (a.onHold || new Date(a.availableAt) > new Date() ? <Status value="locked" /> : <Status value={a.status} />) },
           { label: '', end: true, render: (a) => <span className="text-nowrap">{EDITABLE.includes(a.status) && <button type="button" className="btn btn-link btn-sm" onClick={() => setDialog({ edit: a })}>Change dates</button>}{a.isManual && !a.startedAt && <button type="button" className="btn btn-link btn-sm text-danger" onClick={() => setDialog({ remove: a })}>Remove</button>}</span> },
         ]} /><Pager data={d} onPage={(page) => setFilter({ page })} /></>

@@ -3,8 +3,9 @@ import { Link, useParams } from 'react-router-dom';
 import { Async, Card, Confirm, Empty, ErrorState, Field, FormError, Loading, PageHeader, Status, useToast } from '../../components/ui.jsx';
 import { Answers, EvaluationResult, PreviousEvaluations, SubmissionFiles } from '../../components/work.jsx';
 import { api, errorInfo } from '../../lib/api.js';
-import { FEEDBACK_LABELS, dateTime, durationRange, fromLocalInput } from '../../lib/format.js';
+import { FEEDBACK_LABELS, dateTime, dayText, durationRange, fromLocalInput } from '../../lib/format.js';
 import { useFetch, useForm } from '../../lib/hooks.js';
+import { actionLabel } from './Lists.jsx';
 
 export default function Review() {
   const { id } = useParams();
@@ -28,7 +29,7 @@ function ReviewPage({ s, onChange }) {
   const done = (data) => { setAmending(false); onChange(data); };
   return (
     <>
-      <PageHeader title={`Day ${s.task.dayNumber}: ${s.task.title}`} sub={<>{s.user.fullName}, attempt {s.submissionNumber}</>}><Status value={s.status} /></PageHeader>
+      <PageHeader title={dayText(s.task)} sub={<>{s.user.fullName}, attempt {s.submissionNumber}</>}><Status value={s.status} /><NextReview key={s.status} id={s.id} primary={!open} /></PageHeader>
       <div className="review-grid">
         <div className="stack">
           {s.files.length > 0 && <Card><SubmissionFiles files={s.files} /></Card>}
@@ -41,6 +42,7 @@ function ReviewPage({ s, onChange }) {
             <div key={h.id} className="list-row flex-wrap"><span className="flex-grow-1"><span className="fw-semibold">Attempt {h.submissionNumber}</span>{h.id === s.id && ' (open now)'}<small className="d-block text-secondary">{dateTime(h.submittedAt)}</small></span>{h.totalMarks != null && <span>{h.totalMarks} / {h.maxMarks}</span>}<Status value={h.status} />
               {h.id !== s.id && <><button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setCompare(h)}>Compare</button><Link className="btn btn-link btn-sm" to={`/admin/submissions/${h.id}/review`}>Open</Link></>}</div>
           ))}</Card>
+          <ReviewLog key={`${s.status}${s.evaluation?.version}`} id={s.id} />
         </div>
         <div className="stack">
           {open && <EvaluationForm s={s} onDone={done} />}
@@ -49,6 +51,21 @@ function ReviewPage({ s, onChange }) {
         </div>
       </div>
     </>
+  );
+}
+/** The submission that has waited longest, so that a trainer can work through the list. */
+function NextReview({ id, primary }) {
+  const q = useFetch('/admin/submissions', { view: 'pending', pageSize: 2 });
+  const next = q.data?.items.find((x) => x.id !== id);
+  return next ? <Link className={`btn ${primary ? 'btn-primary' : 'btn-outline-secondary'}`} to={`/admin/submissions/${next.id}/review`}>Review next</Link> : null;
+}
+const EVENTS = { 'submission.started': 'Draft started', 'submission.submitted': 'Sent in', 'submission.resubmitted': 'Sent in again', 'evaluation.review_started': 'Review started', 'evaluation.draft_saved': 'Marks saved as a draft', 'evaluation.approved': 'Approved', 'evaluation.revision_requested': 'Revision requested', 'evaluation.marks_changed': 'Marks changed' };
+function ReviewLog({ id }) {
+  const q = useFetch(`/admin/submissions/${id}/log`);
+  return (
+    <Card title="Audit history" icon="clock-history" flush><Async q={q}>{(rows) => (rows.length ? rows.map((l) => (
+      <div key={l.id} className="list-row"><span className="flex-grow-1"><span className="fw-semibold">{EVENTS[l.action] ?? actionLabel(l.action)}</span>{l.before != null && l.after != null && `: ${l.before} to ${l.after}`}<small className="d-block text-secondary">Attempt {l.attempt}, {l.userName}{l.reason && `. Reason: ${l.reason}`}</small></span><small className="text-secondary">{dateTime(l.createdAt)}</small></div>
+    )) : <Empty title="Nothing recorded" />)}</Async></Card>
   );
 }
 function Compare({ id }) {
@@ -70,6 +87,7 @@ function EvaluationForm({ s, amend, onDone, onCancel }) {
   const total = rows.reduce((t, r) => t + (Number(v.marks[r.id]) || 0), 0);
   const max = rows.reduce((t, r) => t + r.maxMarks, 0);
   const pass = amend ? null : s.task.passingMarks;
+  const blocked = s.task.kind === 'assessment' && pass != null && total < pass; // the server refuses this too
   const tooHigh = (r) => v.marks[r.id] !== '' && (Number(v.marks[r.id]) > r.maxMarks || Number(v.marks[r.id]) < 0);
   const body = () => ({ feedback: Object.fromEntries(Object.keys(FEEDBACK_LABELS).map((k) => [k, v[k]])), scores: rows.map((r) => ({ [amend ? 'scoreId' : 'criterionId']: r.id, marks: v.marks[r.id] })) });
 
@@ -91,12 +109,12 @@ function EvaluationForm({ s, amend, onDone, onCancel }) {
             {tooHigh(r) && <div className="text-danger small mb-2">Enter 0 to {r.maxMarks}</div>}</div>
         ))}
         <div className="total" aria-live="polite"><span>Total score</span><span><b>{Math.round(total * 100) / 100}</b> / {max}</span></div>
-        {pass != null && <p className={total < pass ? 'text-danger' : 'text-secondary'}>Passing marks: {pass}{total < pass && '. The total is below this.'}</p>}
+        {pass != null && <p className={total < pass ? 'text-danger' : 'text-secondary'}>Passing marks: {pass}{total < pass && (blocked ? '. A final assessment below this can only be sent back for revision.' : '. The total is below this.')}</p>}
         {errors.feedback && <div className="text-danger small mb-2">{errors.feedback}</div>}
         {Object.entries(FEEDBACK_LABELS).map(([k, label]) => <Field key={k} label={label} as="textarea" rows={ROWS[k] ?? 2} {...bind(k)} />)}
         {amend && <Field label="Reason for the change" required hint="Stored with the old and new marks." {...bind('reason')} />}
         {amend ? <div className="d-flex gap-2"><button type="submit" className="btn btn-primary" disabled={form.busy}>Save new marks</button><button type="button" className="btn btn-light" onClick={onCancel}>Cancel</button></div> : (
-          <div className="d-grid gap-2"><button type="button" className="btn btn-primary" disabled={form.busy || !rows.length} onClick={() => setConfirm('approved')}>Approve submission</button>
+          <div className="d-grid gap-2"><button type="button" className="btn btn-primary" disabled={form.busy || !rows.length || blocked} onClick={() => setConfirm('approved')}>Approve submission</button>
             <button type="button" className="btn btn-outline-secondary" disabled={form.busy || !rows.length} onClick={() => setConfirm('revision_required')}>Request revision</button><button type="submit" className="btn btn-link" disabled={form.busy}>Save evaluation draft</button></div>
         )}
       </form>

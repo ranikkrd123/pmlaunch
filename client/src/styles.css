@@ -235,3 +235,8 @@ a.list-row:hover { background: #f8faf8; }
 .secret button { position: absolute; inset: 0 0 0 auto; width: 2.75rem; display: grid; place-items: center; border: 0; background: none; color: var(--muted); font-size: 1.1rem; border-radius: 0.5rem; } .secret button:hover { color: var(--ink); } .secret button:focus-visible { outline: 2px solid var(--brand); outline-offset: -4px; }
 .secret input::-ms-reveal, .secret input::-ms-clear { display: none; } /* Edge has its own icon */
 .text-accent { color: var(--accent); }
+.tabs-row { display: flex; gap: 0.35rem; margin-bottom: 0.9rem; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; } .tabs-row .btn { flex: none; }
+.prefs { width: 100%; } .prefs th, .prefs td { padding: 0.45rem 0; border-bottom: 1px solid var(--line); font-weight: 500; } .prefs thead th { color: var(--muted); font-size: 0.8125rem; text-align: center; white-space: nowrap; } .prefs td { width: 84px; text-align: center; } .prefs .form-switch { display: inline-flex; justify-content: center; padding: 0; margin: 0; min-height: 0; } .prefs .form-check-input { float: none; margin: 0; }
+.notes { padding-left: 1.1rem; margin: 0; } .notes li + li { margin-top: 0.6rem; }
+.login-card.verify { width: min(480px, 100%); margin-top: 0; padding-top: 2rem; } .verify .brand { padding: 0; margin-bottom: 1.2rem; }
+.verdict { display: flex; gap: 0.6rem; align-items: center; padding: 0.8rem 1rem; margin-bottom: 1rem; border-radius: 0.6rem; font-weight: 600; } .verdict .bi { font-size: 1.4rem; } .verdict.good { background: #e4f4ea; color: #14613a; } .verdict.bad { background: #fdeaea; color: #9b1c1c; }
