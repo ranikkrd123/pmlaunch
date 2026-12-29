@@ -134,6 +134,13 @@ async function announce(rows, key, single, summary, send) {
   }
 }
 
+/** A student who heard about the task only recently is not reminded in the same breath, but in the last hour before the deadline. */
+function reminderIsDue(r, now, reminderHours) {
+  const told = Math.max(+r.availableAt, +(r.unlockNotifiedAt ?? now));
+  const hours = (n) => +r.dueAt - n * 3600_000;
+  return told <= hours(reminderHours) || (+now >= hours(1) && told <= hours(2));
+}
+
 /** Runs every minute: unlock notices, deadline reminders, overdue marking. */
 export async function tick(now = new Date()) {
   const { reminderHours } = await getSettings();
@@ -149,13 +156,13 @@ export async function tick(now = new Date()) {
   });
 
   await sequelize.transaction(async (transaction) => {
-    const due = await withoutPaused(await AssignmentUser.findAll({
+    const due = (await withoutPaused(await AssignmentUser.findAll({
       where: {
         status: ['assigned', 'in_progress', 'revision_required'], dueRemindedAt: null, onHold: false, availableAt: { [Op.lte]: now },
         dueAt: { [Op.gt]: now, [Op.lte]: new Date(+now + reminderHours * 3600_000) },
       },
       include: [withTask, activeUser], transaction,
-    }), transaction);
+    }), transaction)).filter((r) => reminderIsDue(r, now, reminderHours));
     if (!due.length) return;
     await announce(due, 'due',
       (r) => ({ type: 'deadline', title: 'Reminder: task pending', body: `${day(r)}. Send it before ${until(r.dueAt)}.`, link: `/my-tasks/${r.id}` }),

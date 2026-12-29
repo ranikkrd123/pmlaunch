@@ -94,8 +94,9 @@ export const evaluate = (id, { scores, feedback: input, decision, revisionDueAt 
     type: 'evaluated', title: 'Feedback received', body: `${task.title}: ${after.total} / ${after.max}`, link, dedupeKey: `evaluated:${id}`,
     push: false, // the next notice carries the result, so a phone rings once
   }, transaction);
+  // No marks in these texts: they can appear on a locked screen.
   await notify(submission.userId, approved
-    ? { type: 'approved', title: 'Feedback received: task approved', body: `${task.title}: ${after.total} / ${after.max}`, link, dedupeKey: `approved:${id}` }
+    ? { type: 'approved', title: 'Feedback received: task approved', body: `${task.title}. Open it to see your marks.`, link, dedupeKey: `approved:${id}` }
     : { type: 'revision', title: 'Feedback received: revision required', body: `${task.title}. Read the feedback and send it again.`, link: `/my-tasks/${row.id}`, dedupeKey: `revision:${id}` }, transaction);
   await taskReviewed({ submission, row, task, evaluation, feedback, approved }, transaction);
   if (approved) await afterApproval(submission.userId, task.day.programId, transaction);
@@ -128,6 +129,6 @@ export const amend = (id, { scores, feedback: input, reason }, ctx) => sequelize
   const task = await Task.findByPk(submission.taskId, { include: 'day', transaction, paranoid: false });
   if (current.decision === 'approved') await afterApproval(submission.userId, task.day.programId, transaction);
   await notify(submission.userId, {
-    type: 'evaluated', title: 'Feedback updated', body: `${task.title}: ${totalMarks} / ${maxMarks}`, link: `/my-submissions/${id}`, dedupeKey: `amended:${id}:${next.version}`,
+    type: 'evaluated', title: 'Feedback updated', body: `${task.title}. Your marks were corrected.`, link: `/my-submissions/${id}`, dedupeKey: `amended:${id}:${next.version}`,
   }, transaction);
 });
