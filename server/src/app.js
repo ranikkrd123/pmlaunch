@@ -6,7 +6,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { env, SERVER_ROOT } from './config/env.js';
 import { sequelize } from './db/sequelize.js';
-import { apiLimiter, errorHandler, notFoundHandler, validate, verifyLimiter } from './middleware/index.js';
+import { apiLimiter, coachAddressLimiter, errorHandler, notFoundHandler, validate, verifyLimiter } from './middleware/index.js';
 import { adminRoutes } from './routes/admin.js';
 import { authRoutes, profileRoutes } from './routes/auth.js';
 import { fileRoutes, mediaRoutes } from './routes/media.js';
@@ -35,7 +35,7 @@ export function createApp() {
   app.get('/api/health', async (_req, res) => {
     try { await sequelize.authenticate(); res.json({ status: 'ok' }); } catch { res.status(503).json({ status: 'database unavailable' }); }
   });
-  app.use('/api', apiLimiter, express.json({ limit: '1mb' }), cookieParser());
+  app.use('/api', apiLimiter, coachAddressLimiter, express.json({ limit: '1mb' }), cookieParser());
   app.use('/api/auth', authRoutes);
   app.use('/api/media', mediaRoutes);
   app.use('/api/profile', profileRoutes);

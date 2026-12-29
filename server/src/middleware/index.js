@@ -38,7 +38,13 @@ const limiter = (options) => rateLimit({
   handler: (_req, _res, next) => next(new HttpError(429, 'Too many attempts. Wait a few minutes and try again.', { code: 'RATE_LIMITED' })),
   ...options,
 });
-export const apiLimiter = limiter({ windowMs: 60_000, limit: env.isTest ? 100_000 : 600 });
+// The microphone of the speaking coach sends several small requests per second, so it has its own limits.
+const isCoachAudio = (req) => req.method === 'POST' && /^\/student\/ai\/coach\/sessions\/\d+\/audio$/.test(req.path);
+export const apiLimiter = limiter({ windowMs: 60_000, limit: env.isTest ? 100_000 : 600, skip: isCoachAudio });
+export const coachAddressLimiter = limiter({ windowMs: 60_000, limit: env.isTest ? 100_000 : 12_000, skip: (req) => !isCoachAudio(req) }); // many students can share one address
+export const coachAudioLimiter = limiter({ windowMs: 60_000, limit: env.isTest ? 100_000 : 600, keyGenerator: (req) => `user:${req.user.id}` });
+export const coachStartLimiter = limiter({ windowMs: 10 * 60_000, limit: env.isTest ? 1000 : 15, keyGenerator: (req) => `user:${req.user.id}` });
+export const aiCheckLimiter = limiter({ windowMs: 15 * 60_000, limit: env.isTest ? 1000 : 20 });
 // Two limits: one per account + address, and a wider one per address against password spraying.
 export const loginLimiters = [
   limiter({ windowMs: 15 * 60_000, limit: 50, skipSuccessfulRequests: true }),

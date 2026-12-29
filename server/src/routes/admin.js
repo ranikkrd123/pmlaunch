@@ -23,6 +23,7 @@ import { storage } from '../storage/index.js';
 import { dayEnd, dayStart } from '../utils/dates.js';
 import { invalid, notFound } from '../utils/errors.js';
 import { sendCertificate, sendWeeklyReport } from './downloads.js';
+import { adminAiRoutes } from './ai.js';
 import { emailRoutes } from './email.js';
 import * as s from './schemas.js';
 
@@ -30,6 +31,7 @@ export const adminRoutes = Router();
 const r = adminRoutes;
 r.use(authenticate, adminOnly);
 r.use('/email', emailRoutes);
+r.use('/ai', adminAiRoutes);
 
 const byId = validate({ params: s.idParam });
 const list = (path, query, fn) => r.get(path, validate({ query }), async (req, res) => res.json(await fn(req.filters)));

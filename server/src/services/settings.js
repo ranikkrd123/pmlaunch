@@ -9,12 +9,18 @@ export const DEFAULTS = {
   allowedVideoFormats: Object.keys(VIDEO_FORMATS),
   defaultDueDays: 1,
   reminderHours: 6,
+  // Both functions start switched off, so nothing goes to Google before an administrator decides it.
+  ai: {
+    videoEnabled: false, coachEnabled: false, videosPerStudentPerDay: 3, videosPerDay: 100, maxVideoMinutes: 15,
+    sessionsPerStudentPerDay: 2, maxSessionMinutes: 10, sessionsAtOnce: 5, levels: ['beginner', 'intermediate', 'advanced'],
+  },
 };
 
 export async function getSettings(transaction) {
   const rows = await Setting.findAll({ transaction });
   const saved = Object.fromEntries(rows.map((r) => [r.settingKey, JSON.parse(r.settingValue)]));
   const all = { ...DEFAULTS, ...saved };
+  all.ai = { ...DEFAULTS.ai, ...saved.ai };
   all.maxVideoMb = Math.min(all.maxVideoMb, env.MAX_VIDEO_MB);
   all.maxDocumentMb = Math.min(all.maxDocumentMb, env.MAX_DOCUMENT_MB);
   return all;

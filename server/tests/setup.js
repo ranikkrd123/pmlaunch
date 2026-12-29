@@ -9,6 +9,8 @@ Object.assign(process.env, {
   NODE_ENV: 'test', DB_NAME: `${process.env.TEST_DB_PREFIX ?? 'training_crm_test'}_${worker}`, BCRYPT_ROUNDS: '4', APP_TIMEZONE: 'Asia/Kolkata',
   JWT_SECRET: 'test-jwt-secret-test-jwt-secret-test-1', MEDIA_URL_SECRET: 'test-media-secret-test-media-secret-1',
   STORAGE_DRIVER: 'local', LOCAL_STORAGE_PATH: storage, MAX_VIDEO_MB: '20', MAX_DOCUMENT_MB: '2', UPLOAD_CHUNK_MB: '1', COOKIE_SECURE: 'false',
+  // Nor the real Gemini: tests that need AI start a stand-in and set the address and the key themselves.
+  GEMINI_API_KEY: '', GEMINI_API_URL: 'http://127.0.0.1:9', GEMINI_MODEL: '', GEMINI_LIVE_MODEL: '',
   // Automated tests never reach a real mail server.
   SMTP_HOST: '', SMTP_USER: '', SMTP_PASS: '', MAIL_FROM: 'training@app.test', MAIL_ONLY_TO: '', APP_URL: 'https://app.test',
 });

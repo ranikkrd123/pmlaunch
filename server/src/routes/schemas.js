@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { REPORT_TYPES } from '../services/reports.js';
 import { TYPES as EMAIL_TYPES } from '../services/email/templates.js';
 import { CATEGORIES } from '../services/notificationPreferences.js';
+import { CATEGORIES as AI_CATEGORIES, LEVELS as AI_LEVELS } from '../services/ai/shapes.js';
 import { isPushService } from '../services/push.js';
 import { VIDEO_FORMATS } from '../storage/probe.js';
 
@@ -152,6 +153,21 @@ export const emailSettingsBody = z.object({
   maxRemindersPerTask: count(1, 10), maxRemindersPerDay: count(1, 20),
   storageLimitGb: nullable(count(1, 100000).nullable()), storageAlertPercent: count(50, 99),
 }).partial();
+
+// ---- Gemini AI ----
+const level = z.enum(AI_LEVELS);
+export const coachLevelBody = z.object({ level });
+export const coachStartBody = z.object({ level, topicKey: z.string().max(40).regex(/^[a-z_]+$/), taskId: nullable(id.nullish()) });
+export const aiSettingsBody = z.object({
+  videoEnabled: z.boolean(), coachEnabled: z.boolean(), videosPerStudentPerDay: count(1, 50), videosPerDay: count(1, 10000), maxVideoMinutes: count(1, 60),
+  sessionsPerStudentPerDay: count(1, 20), maxSessionMinutes: count(2, 30), sessionsAtOnce: count(1, 50),
+  levels: z.array(level).min(1, 'Choose at least one level').transform((l) => AI_LEVELS.filter((x) => l.includes(x))),
+}).partial();
+export const aiProgramBody = z.object({ aiEnabled: z.boolean() });
+export const aiUsageQuery = z.object({ ...paging, ...dates, userId });
+export const aiAnalysisQuery = z.object({ ...paging, ...dates, userId, status: pick('queued', 'processing', 'completed', 'failed') });
+export const aiSessionQuery = z.object({ ...paging, ...dates, userId, status: pick('active', 'ended', 'failed') });
+export const aiAdviceQuery = z.object({ ...paging, userId, category: pick(...Object.keys(AI_CATEGORIES)) });
 
 // ---- notifications, final assessment, reports and certificates ----
 export const notificationQuery = z.object({ ...paging, unread: pick('true') });

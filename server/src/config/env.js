@@ -8,6 +8,7 @@ dotenv.config({ path: path.join(SERVER_ROOT, '.env'), quiet: true });
 
 const bool = z.enum(['true', 'false']).default('false').transform((v) => v === 'true');
 const boolOn = z.enum(['true', 'false']).default('true').transform((v) => v === 'true');
+const named = (d, rule, message) => z.preprocess((v) => String(v ?? '').trim() || undefined, z.string().regex(rule, message).default(d)); // left empty = the default
 const int = (d) => z.coerce.number().int().nonnegative().default(d);
 
 const schema = z.object({
@@ -51,6 +52,13 @@ const schema = z.object({
   MAIL_FROM_NAME: z.string().trim().default('PMLaunch Training'),
   MAIL_ONLY_TO: z.string().default(''),
   APP_URL: z.string().trim().default(''),
+  // Gemini AI. Optional: without GEMINI_API_KEY both AI functions stay off. The model names have their only default here.
+  GEMINI_API_KEY: z.string().trim().default(''),
+  GEMINI_MODEL: named('gemini-helium', /^[\w.-]+$/),
+  GEMINI_LIVE_MODEL: named('gemini-live-1', /^[\w.-]+$/),
+  GEMINI_LIVE_VOICE: named('Kore', /^[\w.-]+$/),
+  GEMINI_LIVE_LANGUAGE: named('en-IN', /^en-[A-Z]{2}$/, 'must be an English variant such as en-IN'),
+  GEMINI_API_URL: named('https://generativelanguage.googleapis.com', /^https?:\/\/[^/]+$/, 'must be an address without a path'),
   SEED_ADMIN_NAME: z.string().default('Super Admin'),
   SEED_ADMIN_EMAIL: z.string().default('admin@example.com'),
   SEED_ADMIN_PASSWORD: z.string().default(''),
@@ -69,8 +77,10 @@ env.isProd = env.NODE_ENV === 'production';
 env.isTest = env.NODE_ENV === 'test';
 env.appUrl = (env.APP_URL || env.CLIENT_ORIGIN.split(',')[0]).trim().replace(/\/+$/, '');
 env.mailReady = Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS);
+env.aiReady = Boolean(env.GEMINI_API_KEY);
 env.storageRoot = path.resolve(SERVER_ROOT, env.LOCAL_STORAGE_PATH);
 
+if (env.isProd && !env.GEMINI_API_URL.startsWith('https://')) throw new Error('GEMINI_API_URL must use https in production');
 if (env.isProd && !env.COOKIE_SECURE) throw new Error('COOKIE_SECURE must be true in production (HTTPS is required)');
 if (env.STORAGE_DRIVER === 's3') {
   if (!env.S3_BUCKET) throw new Error('S3_BUCKET is required when STORAGE_DRIVER=s3');

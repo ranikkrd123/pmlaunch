@@ -3,6 +3,8 @@ import { env } from './config/env.js';
 import { sequelize } from './db/sequelize.js';
 import { migrator } from './db/migrator.js';
 import { runWebJobs } from './services/email/jobs.js';
+import { stopCoach } from './services/ai/coach.js';
+import { processAi, stopAi } from './services/ai/queue.js';
 import { stopSending } from './services/email/queue.js';
 import { closeTransport } from './services/email/transport.js';
 import { processPush, stopPush } from './services/push.js';
@@ -23,6 +25,7 @@ function runJobs() {
       await tick();
       await processPush();
       await purgeExpiredUploads();
+      processAi(); // not awaited: a long video must not hold up the other jobs
       await runWebJobs(); // cron does the same work on hosts that stop an idle app; see docs/CRON_EMAIL_SCHEDULING.md
     } catch (err) {
       console.error('Scheduled job failed', err);
@@ -44,7 +47,9 @@ server.requestTimeout = 15 * 60_000; // slow mobile connections need time for on
 
 function shutdown() {
   clearInterval(timer);
-  server.close(async () => { await Promise.all([running, stopSending(), stopPush()]); closeTransport(); await sequelize.close(); process.exit(0); });
+  stopAi();
+  const talks = stopCoach(); // saves the running conversations and ends their open answers
+  server.close(async () => { await Promise.all([running, talks, stopSending(), stopPush()]); closeTransport(); await sequelize.close(); process.exit(0); });
   setTimeout(() => process.exit(1), 10_000).unref();
 }
 process.on('SIGINT', shutdown);

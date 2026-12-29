@@ -60,7 +60,7 @@ export const JobRun = define('JobRun', 'job_runs', {
 }, { timestamps: false });
 
 export const Program = define('Program', 'training_programs', {
-  title: str(200), description: T.TEXT, durationDays: num, status: str(20), createdBy: num,
+  title: str(200), description: T.TEXT, durationDays: num, status: str(20), createdBy: num, aiEnabled: { type: T.BOOLEAN, defaultValue: true },
 }, { paranoid: true });
 
 export const Phase = define('Phase', 'training_phases', { programId: num, title: str(200), description: T.TEXT, sortOrder: num });
@@ -149,6 +149,34 @@ export const Certificate = define('Certificate', 'certificates', {
   revokedBy: num, revokedAt: T.DATE, revokeReason: str(500),
 });
 
+// ---- Gemini AI ----
+const claim = { nextAttemptAt: T.DATE, claimToken: str(36), claimedAt: T.DATE, errorCode: str(30) };
+export const AiAnalysis = define('AiAnalysis', 'ai_video_analyses', {
+  submissionId: num, userId: num, status: { type: str(12), defaultValue: 'queued' }, attempts: { type: num, defaultValue: 0 }, ...claim, model: str(80),
+  speech: str(12), primaryLanguage: str(60), result: { type: T.JSON, get() { return parseJson(this.getDataValue('result')); } }, completedAt: T.DATE,
+});
+export const AiSegment = define('AiSegment', 'ai_transcript_segments', {
+  analysisId: num, fileId: num, seq: num, startSeconds: dec, endSeconds: dec, language: str(60), text: T.TEXT, unclear: T.BOOLEAN,
+}, { timestamps: false });
+export const AiSession = define('AiSession', 'ai_coach_sessions', {
+  userId: num, programId: num, taskId: num, dayNumber: num, topicKey: str(40), level: str(12), status: { type: str(12), defaultValue: 'connecting' }, endReason: str(30), model: str(80),
+  startedAt: T.DATE, lastSeenAt: T.DATE, endedAt: T.DATE, durationSeconds: { type: num, defaultValue: 0 }, studentMessages: { type: num, defaultValue: 0 }, studentWords: { type: num, defaultValue: 0 },
+  reportStatus: { type: str(12), defaultValue: 'none' }, reportAttempts: { type: num, defaultValue: 0 }, ...claim,
+  report: { type: T.JSON, get() { return parseJson(this.getDataValue('report')); } }, recommendedLevel: str(12),
+});
+export const AiMessage = define('AiMessage', 'ai_coach_messages', { sessionId: num, seq: num, role: str(10), text: T.TEXT, atSeconds: num }, { timestamps: false });
+export const AiMistake = define('AiMistake', 'ai_mistakes', {
+  userId: num, analysisId: num, sessionId: num, category: str(30), original: str(1000), corrected: str(1000), explanation: str(1000), sourceSeq: num,
+}, { updatedAt: false });
+export const AiRecommendation = define('AiRecommendation', 'ai_recommendations', {
+  userId: num, analysisId: num, sessionId: num, category: str(30), weakness: str(500), recommendation: str(1000), practice: str(1000),
+}, { updatedAt: false });
+export const AiUsage = define('AiUsage', 'ai_usage', {
+  userId: num, module: str(10), analysisId: num, sessionId: num, model: str(80), status: str(10), errorCode: str(30),
+  inputTokens: num, outputTokens: num, totalTokens: num, mediaSeconds: num, durationMs: num,
+}, { updatedAt: false });
+export const AiPreference = define('AiPreference', 'ai_preferences', { userId: { type: num, primaryKey: true }, level: str(12) });
+
 const link = (parent, child, foreignKey, as, many) => {
   child.belongsTo(parent, { foreignKey, as });
   if (many) parent.hasMany(child, { foreignKey, as: many });
@@ -187,6 +215,20 @@ link(Evaluation, EvaluationScore, 'evaluationId', 'evaluation', 'scores');
 Feedback.belongsTo(Evaluation, { foreignKey: 'evaluationId', as: 'evaluation' });
 link(User, WeeklyReport, 'userId', 'user');
 link(Program, WeeklyReport, 'programId', 'program');
+link(Submission, AiAnalysis, 'submissionId', 'submission');
+Submission.hasOne(AiAnalysis, { foreignKey: 'submissionId', as: 'aiAnalysis' });
+link(User, AiAnalysis, 'userId', 'user');
+link(AiAnalysis, AiSegment, 'analysisId', 'analysis', 'segments');
+link(User, AiSession, 'userId', 'user');
+link(Program, AiSession, 'programId', 'program');
+link(Task, AiSession, 'taskId', 'task');
+link(AiSession, AiMessage, 'sessionId', 'session', 'messages');
+link(AiAnalysis, AiMistake, 'analysisId', 'analysis', 'mistakes');
+link(AiSession, AiMistake, 'sessionId', 'session', 'mistakes');
+link(AiAnalysis, AiRecommendation, 'analysisId', 'analysis', 'recommendations');
+link(AiSession, AiRecommendation, 'sessionId', 'session', 'recommendations');
+link(User, AiRecommendation, 'userId', 'user');
+link(User, AiUsage, 'userId', 'user');
 link(User, Certificate, 'userId', 'user');
 link(User, Certificate, 'issuedBy', 'issuer');
 Evaluation.hasOne(Feedback, { foreignKey: 'evaluationId', as: 'feedback' });

@@ -10,12 +10,16 @@ import * as uploads from '../services/uploads.js';
 import { myAssessments } from '../services/assessment.js';
 import { findCertificate, myCertificates } from '../services/certificates.js';
 import { getWeeklyReport, listWeeklyReports } from '../services/weeklyReports.js';
+import { kickAi } from '../services/ai/queue.js';
+import { requestAnalysis } from '../services/ai/videoAnalysis.js';
+import { studentAiRoutes } from './ai.js';
 import { sendCertificate, sendWeeklyReport } from './downloads.js';
 import * as s from './schemas.js';
 
 export const studentRoutes = Router();
 const r = studentRoutes;
 r.use(authenticate, studentOnly);
+r.use('/ai', studentAiRoutes);
 const byId = validate({ params: s.idParam });
 
 r.get('/dashboard', async (req, res) => res.json(await student.dashboard(req.user.id)));
@@ -37,6 +41,8 @@ r.put('/tasks/:id/draft', validate({ params: s.idParam, body: s.draftBody }), as
 });
 r.post('/tasks/:id/submit', validate({ params: s.idParam, body: s.draftBody }), async (req, res) => {
   const submission = await submitTask(req.user.id, req.ids.id, req.body, req.ctx);
+  // The work is already saved. AI feedback comes on top of it and can never stop a submission.
+  await requestAnalysis(submission.id, req.ctx, { automatic: true }).then((row) => row && kickAi(), (e) => console.error('AI feedback could not be requested', e.name));
   res.status(201).json({ submissionId: submission.id, submissionNumber: submission.submissionNumber });
 });
 
