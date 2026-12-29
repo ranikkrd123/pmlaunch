@@ -50,6 +50,8 @@ export async function queueAdmins(type, data, options) {
 }
 
 // ---- sending ----
+/** Problems are saved with the message, but an administrator who cannot sign in only has the server log. */
+const report = (m, outcome, reason) => console.error(`E-mail ${m.id} (${m.notificationType}) ${outcome}: ${String(reason).replace(/[^\s<>()"']+@[^\s<>()"']+/g, '[address]')}`);
 const RESERVED = /(@|\.)(example\.(com|net|org)|test|example|invalid|localhost|local)$/i;
 const allowed = () => env.MAIL_ONLY_TO.split(',').map((a) => a.trim().toLowerCase()).filter(Boolean);
 
@@ -90,7 +92,7 @@ async function deliver(m) {
     const user = m.recipientUserId && await User.findByPk(m.recipientUserId);
     if (user) m.recipient = user.email; // the address may have been corrected meanwhile
     const reason = await blockedReason(m, user);
-    if (reason) { await finish({ deliveryStatus: 'CANCELLED', lastError: reason }); return { result: 'cancelled' }; }
+    if (reason) { report(m, 'not sent', reason); await finish({ deliveryStatus: 'CANCELLED', lastError: reason }); return { result: 'cancelled' }; }
     const t = TYPES[m.notificationType];
     const extra = t.token ? await issueToken(m.recipientUserId, t.token) : {}; // created now; only its hash is saved
     mail = render(m.notificationType, { ...m.data, ...extra });
@@ -108,10 +110,12 @@ async function deliver(m) {
     });
     if (!info.accepted?.length) throw Object.assign(new Error('not accepted'), { responseCode: 550, response: info.response });
     await finish({ deliveryStatus: 'SENT', sentAt: new Date(), lastError: null, smtpResponse: clean(info.response) });
+    if (m.notificationType === 'password_reset') console.log(`E-mail ${m.id} (password_reset) accepted by the mail server`);
     return { result: 'sent' };
   } catch (err) {
     const { message, stop, permanent } = explain(err);
     const pause = RETRY_MINUTES[m.attempts - 1];
+    report(m, permanent || !pause ? 'failed' : `failed, next try in ${pause} minutes`, message);
     if (permanent || !pause) { await finish({ deliveryStatus: 'FAILED', lastError: message }); return { result: 'failed', stop }; }
     await finish({ deliveryStatus: 'RETRY_SCHEDULED', nextAttemptAt: minutes(pause), lastError: message });
     return { result: 'retry', stop, message };

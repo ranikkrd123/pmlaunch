@@ -25,10 +25,12 @@ export async function issueToken(userId, purpose) {
 /** Says nothing about whether the account exists; the caller always gives the same answer. */
 export async function requestReset(email, { ip }) {
   const user = await User.findOne({ where: { email, status: 'active' } });
-  if (!user) return;
+  // The visitor always gets the same answer, so the reason must at least be in the server log. No address is written there.
+  if (!user) { console.warn('Password reset: no email sent, no active account uses the address that was entered'); return; }
   // Counted in the database, so it also holds after a restart and with several processes.
   const recent = await EmailMessage.count({ where: { recipientUserId: user.id, notificationType: 'password_reset', createdAt: { [Op.gt]: new Date(Date.now() - 3600_000) } } });
-  if (recent >= MAX_PER_HOUR) return;
+  if (recent >= MAX_PER_HOUR) { console.warn(`Password reset: no email sent, user ${user.id} already asked ${MAX_PER_HOUR} times within an hour`); return; }
+  if (!env.mailReady) console.error('Password reset: the email waits, because SMTP_HOST, SMTP_USER or SMTP_PASS is missing on the server');
   await sequelize.transaction(async (transaction) => {
     await queueEmail('password_reset', user, {}, { key: crypto.randomUUID(), related: ['user', user.id], transaction });
     await audit({ userId: user.id, ip }, 'auth.password_reset_requested', 'user', user.id, null, transaction);

@@ -274,6 +274,27 @@ test('a welcome message that is sent later does not end a reset link', async () 
   expect(own.map((m) => m.subject)).toEqual(['Reset your PMLaunch password', 'Welcome to PMLaunch']);
   for (const m of own) ok(await post('reset-password/check', { token: tokenIn(m) }));
 });
+test('the server log says why a reset email was not sent, without the address or the link', async () => {
+  const s = await newStudent({ assign: false });
+  await EmailMessage.destroy({ where: {} });
+  const lines = [];
+  const spies = ['log', 'warn', 'error'].map((k) => vi.spyOn(console, k).mockImplementation((...a) => lines.push(a.join(' '))));
+  try {
+    await forgot('nobody@pmlaunch-tests.in');
+    await forgot(s.email);
+    failWith = smtpError('EAUTH', `535 5.7.8 Error: authentication failed for ${s.email}`, 535);
+    await send();
+    failWith = null;
+    go('2027-01-04T10:06:00+05:30');
+    const { mails } = await send();
+    const text = lines.join('\n');
+    expect(text).toMatch(/no active account uses the address/);
+    expect(text).toMatch(/\(password_reset\) failed, next try in 5 minutes: The mail server refused the login/);
+    expect(text).toMatch(/\(password_reset\) accepted by the mail server/);
+    expect(text).not.toContain('@pmlaunch-tests.in');
+    expect(text).not.toContain(tokenIn(mails[0]));
+  } finally { spies.forEach((x) => x.mockRestore()); }
+});
 test('two uses of one link at the same moment: only one succeeds', async () => {
   const s = await newStudent({ assign: false });
   await forgot(s.email);
