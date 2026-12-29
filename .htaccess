@@ -1,0 +1,3 @@
+# This project is a Node.js app. Apache must never serve its files
+# (.env, private videos, source). Do not remove while it lives in htdocs.
+Require all denied

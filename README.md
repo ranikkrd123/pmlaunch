@@ -1,0 +1,70 @@
+# Training CRM
+
+Daily training tasks, video submissions and evaluation. A Super Admin creates programs and reviews work; students complete daily tasks, upload videos, read feedback and submit again when asked.
+
+**Stack:** React 19, Vite, Bootstrap 5, Recharts · Node.js, Express 5, Sequelize · MySQL 8 · private local or S3-compatible file storage
+
+## Run it locally
+
+You need Node.js 20.12 or newer and MySQL 8. (The MariaDB 10.4 in XAMPP also passes the test suite and is fine for development; use MySQL 8 in production.)
+
+```bash
+npm run install:all
+cp server/.env.example server/.env      # then fill in the values below
+npm run setup                           # creates the database, tables and starter data
+npm run dev:server                      # API on http://localhost:4100
+npm run dev:client                      # second terminal: http://localhost:5180
+```
+
+In `server/.env` set the database login and two secrets. Generate each secret with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+Leave `SEED_ADMIN_PASSWORD` and `SEED_STUDENT_PASSWORD` empty to get random passwords, printed once by `npm run setup`.
+
+> **If the project is inside XAMPP's `htdocs`:** keep the `.htaccess` in the root. It stops Apache from serving `.env` and the videos. Open the app on port 5180, not through Apache.
+
+## Commands (in `server/`)
+
+| Command | Purpose |
+|---|---|
+| `npm run db:setup` | Create database, migrate and seed. Safe to repeat |
+| `npm run db:migrate` / `db:status` / `db:rollback` | Apply / list / undo the last migration. Rollback **drops** that migration's tables |
+| `npm run db:seed` | Add starter accounts and the 90-day program if missing |
+| `npm run db:admin -- <email> <password>` | Set the Super Admin login, for example after a forgotten password |
+| `npm test` | API and workflow tests |
+| `npm run test:e2e` | The acceptance steps in a real browser (Edge) |
+
+## Tests
+
+`npm test` uses a real database and real files. It creates `training_crm_test_1` … `_4`, wipes them on every run, and never touches your own database. Set `TEST_DB_HOST`, `TEST_DB_PORT`, `TEST_DB_USER`, `TEST_DB_PASSWORD` to use another server.
+
+To test S3 storage, also set `TEST_S3_ENDPOINT`, `TEST_S3_BUCKET`, `TEST_S3_KEY`, `TEST_S3_SECRET` and run `npx vitest run tests/s3.test.js`.
+
+The browser test creates its own program and student, so point it at a throw-away database:
+
+```bash
+E2E_URL=http://localhost:5180 E2E_ADMIN_EMAIL=... E2E_ADMIN_PASSWORD=... npm run test:e2e
+```
+
+## How it behaves
+
+- **Unlocking.** Each enrollment has a start date, an opening time and a mode: every day, Monday to Friday, or all at once. A fixed date on a day or task overrides it, and a manual assignment overrides everything. `APP_TIMEZONE` decides when a day starts.
+- **Publishing a task** also publishes its day and program, otherwise students would not see it.
+- **Late work** is accepted and marked as late.
+- **History.** Submitted videos, answers and evaluations are never changed or deleted. A new attempt gets the next number. Changing marks adds a new version with a reason and an audit entry.
+- **Unsent drafts** are the exception: when a student replaces or removes a video *before* submitting, that file is deleted.
+- **Unfinished uploads** can be resumed for 48 hours by choosing the same file again.
+
+## Structure
+
+```
+client/src     lib (API, auth, uploader) · components · pages/admin · pages/student
+server/src     config · db (migrations, seed) · models · middleware · routes · services · storage
+server/tests   API, workflow, upload, S3 and browser tests
+docs           API · deployment · plan · implementation report
+```
+
+More: [API](docs/API.md) · [Deployment and backups](docs/DEPLOYMENT.md) · [Implementation report](docs/IMPLEMENTATION_REPORT.md)

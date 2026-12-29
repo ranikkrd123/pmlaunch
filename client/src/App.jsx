@@ -1,0 +1,77 @@
+import { lazy, Suspense } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import Layout from './components/Layout.jsx';
+import { Empty, ErrorState, Loading } from './components/ui.jsx';
+import { useAuth } from './lib/auth.jsx';
+import Login from './pages/Login.jsx';
+
+const page = (load, name = 'default') => lazy(() => load().then((m) => ({ default: m[name] })));
+const training = () => import('./pages/admin/Training.jsx');
+const users = () => import('./pages/admin/Users.jsx');
+const lists = () => import('./pages/admin/Lists.jsx');
+const work = () => import('./pages/student/Work.jsx');
+const AdminDashboard = page(() => import('./pages/admin/Dashboard.jsx'));
+const [Programs, ProgramDetail, Phases, Days] = ['Programs', 'ProgramDetail', 'Phases', 'Days'].map((n) => page(training, n));
+const [Users, UserCreate, UserDetail] = ['Users', 'UserCreate', 'UserDetail'].map((n) => page(users, n));
+const [Tasks, Questions, Submissions, Evaluations, ActivityLogs] = ['Tasks', 'Questions', 'Submissions', 'Evaluations', 'ActivityLogs'].map((n) => page(lists, n));
+const Assignments = page(() => import('./pages/admin/Assignments.jsx'));
+const TaskForm = page(() => import('./pages/admin/TaskForm.jsx'));
+const Review = page(() => import('./pages/admin/Review.jsx'));
+const Reports = page(() => import('./pages/admin/Reports.jsx'));
+const Schedule = page(() => import('./pages/admin/Schedule.jsx'));
+const Settings = page(() => import('./pages/admin/Settings.jsx'));
+const Notifications = page(() => import('./pages/Notifications.jsx'));
+const Profile = page(() => import('./pages/Profile.jsx'));
+const Dashboard = page(() => import('./pages/student/Dashboard.jsx'));
+const TaskDetail = page(() => import('./pages/student/TaskDetail.jsx'));
+const Progress = page(() => import('./pages/student/Progress.jsx'));
+const [MyTasks, MyPrograms, MyProgram, MySubmissions, MySubmission, MyResults] = ['MyTasks', 'MyPrograms', 'MyProgram', 'MySubmissions', 'MySubmission', 'MyResults'].map((n) => page(work, n));
+
+const NotFound = () => <Empty icon="compass" title="Page not found">Use the menu to continue.</Empty>;
+
+export default function App() {
+  const { status, user, restore } = useAuth();
+  const location = useLocation();
+  if (status === 'loading') return <Loading />;
+  if (status === 'offline') return <ErrorState error={{ message: 'Cannot reach the server.' }} onRetry={restore} />;
+  if (!user) return <Routes><Route path="/login" element={<Login />} /><Route path="*" element={<Navigate to="/login" replace state={{ from: location.pathname + location.search }} />} /></Routes>;
+
+  // These checks only decide what to show. The API enforces roles on every request.
+  const admin = user.role === 'super_admin';
+  const home = admin ? '/admin/dashboard' : '/dashboard';
+  const { from } = location.state ?? {};
+  const target = from && from.startsWith('/admin') === admin && from !== '/' ? from : home;
+  return (
+    <Suspense fallback={<Loading />}><Routes>
+      <Route path="/login" element={<Navigate to={target} replace />} />
+      <Route path="/" element={<Navigate to={home} replace />} />
+      {admin ? (
+        <Route path="/admin" element={<Layout admin />}>
+          <Route index element={<Navigate to="dashboard" replace />} />
+          <Route path="dashboard" element={<AdminDashboard />} />
+          <Route path="users" element={<Users />} /><Route path="users/create" element={<UserCreate />} /><Route path="users/:id" element={<UserDetail />} /><Route path="users/:id/programs/:programId" element={<Schedule />} />
+          <Route path="programs" element={<Programs />} /><Route path="programs/:id" element={<ProgramDetail />} />
+          <Route path="phases" element={<Phases />} /><Route path="days" element={<Days />} />
+          <Route path="tasks" element={<Tasks />} /><Route path="tasks/create" element={<TaskForm key="new" />} /><Route path="tasks/:id" element={<TaskForm key="edit" />} />
+          <Route path="questions" element={<Questions />} /><Route path="assignments" element={<Assignments />} />
+          <Route path="submissions" element={<Submissions />} /><Route path="submissions/:id/review" element={<Review />} />
+          <Route path="evaluations" element={<Evaluations />} /><Route path="reports" element={<Reports />} />
+          <Route path="notifications" element={<Notifications />} /><Route path="settings" element={<Settings />} />
+          <Route path="activity-logs" element={<ActivityLogs />} /><Route path="profile" element={<Profile />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
+      ) : (
+        <Route element={<Layout />}>
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/my-programs" element={<MyPrograms />} /><Route path="/my-programs/:id" element={<MyProgram />} />
+          <Route path="/my-tasks" element={<MyTasks />} /><Route path="/my-tasks/:id" element={<TaskDetail />} />
+          <Route path="/my-submissions" element={<MySubmissions />} /><Route path="/my-submissions/:id" element={<MySubmission />} />
+          <Route path="/my-results" element={<MyResults />} /><Route path="/my-progress" element={<Progress />} />
+          <Route path="/notifications" element={<Notifications />} /><Route path="/profile" element={<Profile />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
+      )}
+      <Route path="*" element={<NotFound />} />
+    </Routes></Suspense>
+  );
+}

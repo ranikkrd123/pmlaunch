@@ -1,0 +1,147 @@
+import { DataTypes as T } from 'sequelize';
+import { sequelize } from '../db/sequelize.js';
+
+const str = (n = 255) => T.STRING(n);
+const num = T.INTEGER.UNSIGNED;
+const dec = T.DECIMAL(10, 2);
+const define = (name, tableName, attrs, opts = {}) => sequelize.define(name, attrs, { tableName, ...opts });
+const parseJson = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
+
+export const Role = define('Role', 'roles', { name: str(30) });
+
+export const User = define('User', 'users', {
+  roleId: num, fullName: str(120), email: str(190), phone: str(30), passwordHash: str(100),
+  profileImageKey: str(), status: str(20), lastLoginAt: T.DATE,
+}, { paranoid: true, defaultScope: { attributes: { exclude: ['passwordHash'] } }, scopes: { withPassword: {} } });
+
+export const AuthSession = define('AuthSession', 'auth_sessions', {
+  id: { type: T.UUID, primaryKey: true }, userId: num, tokenHash: str(64), previousTokenHash: str(64),
+  rotatedAt: T.DATE(3), expiresAt: T.DATE, revokedAt: T.DATE, ip: str(45), userAgent: str(),
+});
+
+export const Setting = define('Setting', 'settings', { settingKey: { type: str(60), primaryKey: true }, settingValue: T.TEXT });
+
+export const ActivityLog = define('ActivityLog', 'activity_logs', {
+  userId: num, action: str(60), entityType: str(40), entityId: str(40),
+  // MariaDB returns JSON columns as text, MySQL 8 as objects.
+  details: { type: T.JSON, get() { return parseJson(this.getDataValue('details')); } },
+  ip: str(45),
+}, { updatedAt: false });
+
+export const Notification = define('Notification', 'notifications', {
+  userId: num, type: str(40), title: str(200), body: str(500), link: str(), dedupeKey: str(120), readAt: T.DATE,
+});
+
+export const Program = define('Program', 'training_programs', {
+  title: str(200), description: T.TEXT, durationDays: num, status: str(20), createdBy: num,
+}, { paranoid: true });
+
+export const Phase = define('Phase', 'training_phases', { programId: num, title: str(200), description: T.TEXT, sortOrder: num });
+
+export const Day = define('Day', 'training_days', {
+  programId: num, phaseId: num, dayNumber: num, title: str(200), description: T.TEXT, status: str(20), availableOn: T.DATEONLY,
+});
+
+export const Task = define('Task', 'tasks', {
+  trainingDayId: num, title: str(200), description: T.TEXT, learningObjectives: T.TEXT, explanation: T.TEXT, examples: T.TEXT, instructions: T.TEXT,
+  activity: T.TEXT, assignment: T.TEXT, videoInstructions: T.TEXT, expectedSubmission: T.TEXT, passingMarks: dec,
+  submissionType: str(20), expectedDurationMin: num, expectedDurationMax: num, maxMarks: dec, estimatedMinutes: num,
+  availableFrom: T.DATE, dueAt: T.DATE, dueInDays: num, status: str(20), sortOrder: num, createdBy: num,
+});
+
+export const Question = define('Question', 'questions', { taskId: num, questionText: T.TEXT, isRequired: T.BOOLEAN, sortOrder: num });
+
+export const Resource = define('Resource', 'task_resources', {
+  taskId: num, title: str(200), type: str(10), url: str(1000), storageKey: str(), originalName: str(), mimeType: str(120), sizeBytes: T.BIGINT.UNSIGNED,
+});
+
+export const Criterion = define('Criterion', 'evaluation_criteria', { taskId: num, name: str(150), maxMarks: dec, sortOrder: num });
+
+export const Enrollment = define('Enrollment', 'user_program_enrollments', {
+  userId: num, programId: num, startDate: T.DATEONLY, unlockMode: str(10), unlockTime: str(5), timezone: str(40), status: str(10), assignedBy: num,
+});
+
+export const EnrollmentPause = define('EnrollmentPause', 'enrollment_pauses', {
+  enrollmentId: num, pausedAt: T.DATE, resumedAt: T.DATE, skippedFrom: T.DATEONLY, skippedTo: T.DATEONLY, reason: str(500), pausedBy: num, resumedBy: num,
+});
+
+export const Assignment = define('Assignment', 'task_assignments', { taskId: num, source: str(10), assignedBy: num, note: str(500) });
+
+export const AssignmentUser = define('AssignmentUser', 'task_assignment_users', {
+  assignmentId: num, taskId: num, userId: num, status: { type: str(20), defaultValue: 'assigned' },
+  isManual: { type: T.BOOLEAN, defaultValue: false }, onHold: { type: T.BOOLEAN, defaultValue: false }, availableAt: T.DATE, dueAt: T.DATE, startedAt: T.DATE,
+  submittedAt: T.DATE, completedAt: T.DATE, finalScore: dec, unlockNotifiedAt: T.DATE, dueRemindedAt: T.DATE, overdueNotifiedAt: T.DATE,
+});
+
+export const Submission = define('Submission', 'submissions', {
+  assignmentUserId: num, userId: num, taskId: num, submissionNumber: num, status: { type: str(20), defaultValue: 'draft' },
+  studentNotes: T.TEXT, isLate: { type: T.BOOLEAN, defaultValue: false }, submittedAt: T.DATE, reviewStartedAt: T.DATE, reviewedAt: T.DATE,
+});
+
+export const SubmissionAnswer = define('SubmissionAnswer', 'submission_answers', {
+  submissionId: num, questionId: num, questionText: T.TEXT, answerText: T.TEXT('medium'),
+});
+
+export const SubmissionFile = define('SubmissionFile', 'submission_files', {
+  submissionId: num, userId: num, kind: str(10), storageDriver: str(10), storageKey: str(), originalName: str(),
+  mimeType: str(120), sizeBytes: T.BIGINT.UNSIGNED, durationSeconds: dec,
+});
+
+export const Upload = define('Upload', 'uploads', {
+  id: { type: T.UUID, primaryKey: true }, userId: num, submissionId: num, kind: str(10), originalName: str(), mimeType: str(120),
+  totalSize: T.BIGINT.UNSIGNED, chunkSize: num, storageKey: str(), storageUploadId: str(1024),
+  status: { type: str(20), defaultValue: 'uploading' }, error: str(), fileId: num, expiresAt: T.DATE,
+});
+
+export const UploadPart = define('UploadPart', 'upload_parts', {
+  uploadId: { type: T.UUID, primaryKey: true }, partNumber: { type: num, primaryKey: true }, sizeBytes: num, etag: str(),
+});
+
+export const Evaluation = define('Evaluation', 'evaluations', {
+  submissionId: num, reviewerId: num, version: num, status: str(10), isCurrent: T.BOOLEAN, decision: str(20),
+  totalMarks: dec, maxMarks: dec, changeReason: str(500), finalizedAt: T.DATE,
+});
+
+export const EvaluationScore = define('EvaluationScore', 'evaluation_scores', {
+  evaluationId: num, criterionId: num, criterionName: str(150), maxMarks: dec, marks: dec, sortOrder: num,
+});
+
+export const FEEDBACK_FIELDS = ['didWell', 'grammarMistakes', 'pronunciationMistakes', 'incorrectSentences', 'correctedSentences', 'areasForImprovement', 'nextAttemptInstructions'];
+export const Feedback = define('Feedback', 'feedback', {
+  evaluationId: num, ...Object.fromEntries(FEEDBACK_FIELDS.map((f) => [f, T.TEXT])),
+}, { freezeTableName: true });
+
+const link = (parent, child, foreignKey, as, many) => {
+  child.belongsTo(parent, { foreignKey, as });
+  if (many) parent.hasMany(child, { foreignKey, as: many });
+};
+link(Role, User, 'roleId', 'role', 'users');
+link(User, AuthSession, 'userId', 'user', 'sessions');
+link(User, ActivityLog, 'userId', 'user');
+link(Program, Phase, 'programId', 'program', 'phases');
+link(Program, Day, 'programId', 'program', 'days');
+link(Phase, Day, 'phaseId', 'phase', 'days');
+link(Day, Task, 'trainingDayId', 'day', 'tasks');
+link(Task, Question, 'taskId', 'task', 'questions');
+link(Task, Resource, 'taskId', 'task', 'resources');
+link(Task, Criterion, 'taskId', 'task', 'criteria');
+link(User, Enrollment, 'userId', 'user', 'enrollments');
+link(Program, Enrollment, 'programId', 'program', 'enrollments');
+link(Enrollment, EnrollmentPause, 'enrollmentId', 'enrollment', 'pauses');
+link(Task, Assignment, 'taskId', 'task');
+link(User, Assignment, 'assignedBy', 'assigner');
+link(Assignment, AssignmentUser, 'assignmentId', 'assignment', 'recipients');
+link(Task, AssignmentUser, 'taskId', 'task', 'recipients');
+link(User, AssignmentUser, 'userId', 'user', 'assignments');
+link(AssignmentUser, Submission, 'assignmentUserId', 'assignmentUser', 'submissions');
+link(User, Submission, 'userId', 'user', 'submissions');
+link(Task, Submission, 'taskId', 'task', 'submissions');
+link(Submission, SubmissionAnswer, 'submissionId', 'submission', 'answers');
+link(Submission, SubmissionFile, 'submissionId', 'submission', 'files');
+link(Submission, Evaluation, 'submissionId', 'submission', 'evaluations');
+link(User, Evaluation, 'reviewerId', 'reviewer');
+link(Evaluation, EvaluationScore, 'evaluationId', 'evaluation', 'scores');
+Feedback.belongsTo(Evaluation, { foreignKey: 'evaluationId', as: 'evaluation' });
+Evaluation.hasOne(Feedback, { foreignKey: 'evaluationId', as: 'feedback' });
+
+export { sequelize };
