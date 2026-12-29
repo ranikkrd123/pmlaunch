@@ -1,0 +1,27 @@
+
+ RUN  v5.1.2 C:/xampp/htdocs/pmflow/server
+
+ ✓ tests/s3.test.js > S3-compatible storage > multipart upload, private object, temporary link, range request 282ms
+ ✓ tests/s3.test.js > S3-compatible storage > bad content is refused and removed; cancel works 114ms
+ ✓ tests/s3.test.js > S3-compatible storage > avatars stream through the API 26ms
+ ✓ tests/program.test.js > the curriculum has 90 complete, published days in nine phases, and can be applied again without changes 162ms
+ ✓ tests/program.test.js > S1 S2 S3: one click assigns all 90 days at once and Day 1 is open 245ms
+ ✓ tests/program.test.js > S4 S5 S20: locked days cannot be reached through any endpoint 381ms
+ ✓ tests/program.test.js > S6 S17: Day 2 opens by itself at midnight in India, not at midnight UTC 401ms
+ ✓ tests/program.test.js > S7 S8: running the start-up routine and the scheduler repeatedly changes nothing and creates no duplicates 447ms
+ ✓ tests/program.test.js > S9-S13: submit, revise, resubmit, approve; only approval counts and every attempt stays readable 769ms
+ ✓ tests/program.test.js > every assigned day is in exactly one state 522ms
+ ✓ tests/program.test.js > S14 S15: a pause keeps everything, holds new days and shifts the rest of the schedule 1279ms
+ ✓ tests/program.test.js > an open day keeps its remaining time across a pause, and pausing for a few minutes changes nothing 741ms
+ ✓ tests/program.test.js > S16: the admin changes one future date, extends a deadline and moves the whole plan; all of it is audited 723ms
+ ✓ tests/program.test.js > S18 S19: two students keep separate schedules and progress 682ms
+ ✓ tests/program.test.js > a program with missing days or content cannot be assigned 197ms
+ ✓ tests/program.test.js > editing a future task keeps assignments and submissions 414ms
+ ✓ tests/program.test.js > weekday plans skip weekends and paused dates 9ms
+ ✓ tests/program.test.js > PDF reports print Hindi 393ms
+
+ Test Files  2 passed (2)
+      Tests  18 passed (18)
+   Start at  08:04:07
+   Duration  11.18s (tests 78%, setup 12%, import 8%, transform 2%)
+

@@ -1,0 +1,21 @@
+﻿$ npm run db:migrate
+Applied: 005_full_program_assignment
+$ npm run db:curriculum
+{
+  programId: 1,
+  created: 82,
+  replaced: 7,
+  filled: 1,
+  unchanged: 0,
+  days: 0
+}
+Ready: 90 of 90 days []
+$ npm run db:status
+Applied: [
+  '001_users_and_auth',
+  '002_training_content',
+  '003_enrollment_and_assignment',
+  '004_submissions_and_evaluations',
+  '005_full_program_assignment'
+]
+Pending: []

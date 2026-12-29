@@ -1,5 +1,7 @@
 # Implementation report
 
+> First delivery. The current state is in [IMPLEMENTATION_EVIDENCE_REPORT.md](IMPLEMENTATION_EVIDENCE_REPORT.md). Correction: at this point only 8 of the 90 days had a task, and the outline did not yet follow the nine phases of the approved PDF.
+
 Date: 29 December 2026. All seven phases of the brief are implemented.
 
 ## Verification
@@ -25,7 +27,7 @@ Date: 29 December 2026. All seven phases of the brief are implemented.
 - **Not tested on real phones.** Phone checks used an emulated screen in Edge with small sample clips. Try one real recording from the student's phone.
 - **iPhone HEVC videos** are accepted and stored, but some browsers cannot play them; the player says so. There is no conversion on the server. On the iPhone, *Settings > Camera > Formats > Most Compatible* avoids the problem.
 - **S3** was tested with SeaweedFS, not with AWS or Cloudflare R2.
-- **PDF reports** show characters outside Western European alphabets, such as Hindi, as `?`. CSV keeps them.
+- **PDF reports** showed Hindi as `?`. Fixed since.
 - **No load test.** Analytics are calculated from all matching rows on each request, which suits tens of students.
 - **One API process only**, see the deployment guide.
 - **Pick lists** show the first 100 students and tasks.

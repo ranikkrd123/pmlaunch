@@ -1,0 +1,29 @@
+ 1  Super Admin logs in
+ 2  creates a training program
+ 3  creates Phase 1
+ 4  creates Day 1
+ 5  adds questions and instructions
+ 6  adds evaluation criteria
+ 7  publishes the task
+ 8  Student logs in
+ 9  sees Day 1
+10  opens the assignment
+11  works on the task and saves a draft; submit stays locked
+12  uploads a video (a fake one is refused, the real one plays)
+13  submits the assignment
+14  Admin receives a notification
+15  opens the submission
+16  plays the uploaded video
+17  enters marks per criterion; total is calculated
+18  writes feedback
+19  requests a revision
+20  Student sees the result
+21  submits another video
+22  the first submission is still there and plays
+23  Admin approves the final submission
+24  the task is Completed
+25  the dashboard progress is updated
+    all pages open on desktop and phone sizes
+
+All 25 steps passed
+exit 0

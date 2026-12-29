@@ -16,6 +16,12 @@ npm run dev:server                      # API on http://localhost:4100
 npm run dev:client                      # second terminal: http://localhost:5180
 ```
 
+For daily use one process is enough. Set `SERVE_CLIENT=true` in `server/.env`, then `npm run build` and `npm start`: everything runs on **http://localhost:4100**. MySQL in XAMPP must be running first.
+
+## Assign the 90-day program
+
+Log in as admin, open **Users**, choose the student and click **Assign Complete 90-Day Program**. Day 1 opens at once, then one day per date at midnight Indian time. [How it works](docs/AUTO_ASSIGNMENT.md)
+
 In `server/.env` set the database login and two secrets. Generate each secret with:
 
 ```bash
@@ -33,9 +39,11 @@ Leave `SEED_ADMIN_PASSWORD` and `SEED_STUDENT_PASSWORD` empty to get random pass
 | `npm run db:setup` | Create database, migrate and seed. Safe to repeat |
 | `npm run db:migrate` / `db:status` / `db:rollback` | Apply / list / undo the last migration. Rollback **drops** that migration's tables |
 | `npm run db:seed` | Add starter accounts and the 90-day program if missing |
+| `npm run db:curriculum` | Fill the 90 days with the approved curriculum. Keeps edited tasks and tasks with student work |
 | `npm run db:admin -- <email> <password>` | Set the Super Admin login, for example after a forgotten password |
 | `npm test` | API and workflow tests |
-| `npm run test:e2e` | The acceptance steps in a real browser (Edge) |
+| `npm run test:e2e` | The 25 acceptance steps in a real browser (Edge) |
+| `npm run test:e2e:program` | The 20 scenarios of the 90-day program in Edge |
 
 ## Tests
 
@@ -66,5 +74,9 @@ server/src     config · db (migrations, seed) · models · middleware · routes
 server/tests   API, workflow, upload, S3 and browser tests
 docs           API · deployment · plan · implementation report
 ```
+
+Reports: [Evidence](docs/IMPLEMENTATION_EVIDENCE_REPORT.md) · [Tests](docs/TEST_EVIDENCE.md) · [Gaps and risks](docs/KNOWN_GAPS_AND_RISKS.md) · [Database and API](docs/DATABASE_AND_API_VERIFICATION.md)
+
+Guides: [Curriculum](docs/CURRICULUM_90_DAYS.md) · [90-day assignment](docs/AUTO_ASSIGNMENT.md) · [Backup and restore](docs/BACKUP_AND_RESTORE.md) · [Phone test](docs/PHONE_TEST_STEPS.md)
 
 More: [API](docs/API.md) · [Deployment and backups](docs/DEPLOYMENT.md) · [Implementation report](docs/IMPLEMENTATION_REPORT.md)

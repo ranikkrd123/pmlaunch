@@ -1,0 +1,24 @@
+PASS  S1      one click assigns the complete program; the admin sees 90 days
+PASS  S2      database: 90 rows for the student, first opens 2026-12-28 18:30:00 UTC, last 2027-03-27 18:30:00 UTC
+PASS  S3      Day 1 is open with its complete lesson
+PASS  S4      Day 2 does not open early, even with its address typed in
+PASS  S5      direct API calls for the locked day are refused: 404, 404, 404, 404, 404, 403
+PASS  S20     another student cannot open the task; nobody can open a locked one
+PASS  S9      the student uploads and submits a video
+PASS  S12     a day that needs revision does not count as completed
+PASS  S10     the admin reviews from the schedule page and gives marks
+PASS  S11     the approved day counts: 1 of 90, 1.1%
+PASS  S13     the first video still plays for the student; admin 200, other student 404
+PASS  S17     Day 2 opened at 00:00 Asia/Kolkata = 2026-12-29 18:30:00 UTC, three seconds earlier it was locked
+PASS  S6      Day 2 appears without any action by the admin
+PASS  S7      two real restarts (process 21240 > 4380 > 44560); all 90 rows unchanged
+PASS  S8      the scheduler ran again at each start; no duplicates: {"a":270,"h":90,"e":3,"n":16}
+PASS  S16     Day 10 now opens 19 Jan 2027, 09:00 (Indian time); the change is in the activity log
+PASS  S14     pause for four days: nothing opened, also not after a restart; after resuming Day 3 opens 3 Jan 2027, 00:00
+PASS  S15     the same 90 rows, both submissions and the approved day are kept
+PASS  S18     the second student follows an own start date: Day 4 while the first student is on Day 3
+PASS  S19     pause, approval and date change of the first student did not touch the second student's rows
+PASS  layout  changed pages fit at 390 and 1360 px (emulated sizes, not a real phone)
+
+All 20 scenarios passed
+exit 0

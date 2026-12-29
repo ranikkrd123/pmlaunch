@@ -27,6 +27,8 @@ Base path `/api`. JSON in and out, dates in ISO 8601 (UTC). Send `Authorization:
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/dashboard`, `/programs`, `/calendar`, `/progress` | `progress` takes `programId, from, to` |
+| GET | `/programs/:id/progress` | The figures of the 90-day plan |
+| GET | `/programs/:id/days/:day` | Whether a day is open. While it is locked: `available: false` and the opening time, no content |
 | GET | `/tasks` | `group=pending\|review\|completed`, `status`, `programId` |
 | GET | `/tasks/:id` | Task, own draft, attempts and upload limits |
 | POST | `/tasks/:id/start` | Opens a draft, also for a new attempt after a revision request |
@@ -48,8 +50,12 @@ Base path `/api`. JSON in and out, dates in ISO 8601 (UTC). Send `Authorization:
 | `/dashboard` | GET; `userId, programId, phaseId, dayId, status, from, to` |
 | `/users`, `/users/:id` | GET, POST, PUT, DELETE (only without training history) |
 | `/users/:id/password` | PUT `{ password }` |
-| `/users/:id/enrollments` | PUT `{ programId, startDate, unlockMode: daily\|weekdays\|all, unlockTime, status }`; DELETE `/:programId` |
+| `/users/:id/enrollments` | PUT `{ programId, startDate, unlockMode: daily\|weekdays\|all, unlockTime }`. Does not change the status, use pause and resume; DELETE `/:programId` |
 | `/users/:id/analytics` | GET |
+| `/programs/:id/readiness` | GET; which days lack content |
+| `/programs/:id/assign` | POST `{ userId, startDate?, unlockMode?, unlockTime? }`. 201 assigned, 200 `alreadyAssigned`, 409 `PROGRAM_NOT_READY` |
+| `/users/:id/programs/:programId/schedule`, `/progress` | GET |
+| `/users/:id/programs/:programId/pause`, `/resume` | POST; pause takes `{ reason? }` |
 | `/programs`, `/programs/:id` | GET, POST, PUT, DELETE |
 | `/programs/:id/phase-order`, `/day-order` | PUT `{ ids }` / `{ days: [{ id, phaseId }] }` |
 | `/phases`, `/days` | POST; PUT and DELETE `/:id`; POST `/days/:id/duplicate` |
@@ -59,7 +65,7 @@ Base path `/api`. JSON in and out, dates in ISO 8601 (UTC). Send `Authorization:
 | `/resources/:id` | DELETE |
 | `/questions`, `/questions/:id` | GET, POST, PUT, DELETE |
 | `/assignments` | GET; POST `{ taskId, userIds, availableAt?, dueAt?, note? }` |
-| `/assignments/:id` | PUT `{ availableAt?, dueAt }`; DELETE (manual, not started) |
+| `/assignments/:id` | PUT `{ availableAt?, dueAt? }`; DELETE returns a day to the normal plan, or removes a manual task that was not started |
 | `/submissions`, `/submissions/:id` | GET |
 | `/submissions/:id/start-review` | POST |
 | `/submissions/:id/evaluation` | PUT `{ scores: [{ criterionId, marks }], feedback, decision?, revisionDueAt? }`. Without `decision` it saves a draft |
