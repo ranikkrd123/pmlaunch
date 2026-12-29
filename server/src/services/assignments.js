@@ -1,6 +1,6 @@
 import { Op } from 'sequelize';
 import { Assignment, AssignmentUser, Day, Phase, Program, Submission, Task, User, sequelize } from '../models/index.js';
-import { computeDueAt } from '../utils/dates.js';
+import { FINAL, computeDueAt, dayNo } from '../utils/dates.js';
 import { conflict, invalid, notFound } from '../utils/errors.js';
 import { audit } from './audit.js';
 import { ROLE } from './notifications.js';
@@ -8,17 +8,17 @@ import { syncSchedule } from './schedule.js';
 import { getSettings } from './settings.js';
 import { EDITABLE } from './submissions.js';
 
-/** Include tree shared by every list of student work; filters are optional. */
-export const taskTree = ({ programId, phaseId, dayId } = {}, task = {}) => ({
+/** Include tree shared by every list of student work; filters are optional. The final assessment is left out unless `kind` is 'assessment' or 'all'. */
+export const taskTree = ({ programId, phaseId, dayId, kind = 'training' } = {}, task = {}) => ({
   model: Task, as: 'task', required: true, ...task,
   include: [{
-    model: Day, as: 'day', required: true, where: { ...(programId && { programId }), ...(phaseId && { phaseId }), ...(dayId && { id: dayId }) },
+    model: Day, as: 'day', required: true, where: { ...(programId && { programId }), ...(phaseId && { phaseId }), ...(dayId && { id: dayId }), ...(kind !== 'all' && { kind }) },
     include: [{ model: Phase, as: 'phase' }, { model: Program, as: 'program', paranoid: false }],
   }, ...(task.include ?? [])],
 });
 export const presentTaskRef = (t) => ({
   id: t.id, title: t.title, submissionType: t.submissionType, maxMarks: Number(t.maxMarks), estimatedMinutes: t.estimatedMinutes,
-  dayNumber: t.day.dayNumber, dayTitle: t.day.title, phaseId: t.day.phaseId, phaseTitle: t.day.phase.title, programId: t.day.programId, programTitle: t.day.program.title,
+  kind: t.day.kind, dayNumber: dayNo(t.day), dayTitle: t.day.title, phaseId: t.day.phaseId, phaseTitle: t.day.phase?.title ?? FINAL, programId: t.day.programId, programTitle: t.day.program.title,
 });
 export const presentAssignment = (a) => ({
   id: a.id, status: a.status, isManual: a.isManual, onHold: a.onHold, availableAt: a.availableAt, dueAt: a.dueAt, startedAt: a.startedAt, submittedAt: a.submittedAt,
@@ -29,7 +29,7 @@ export const presentAssignment = (a) => ({
 export async function listAssignments({ userId, taskId, status, page, pageSize, ...content }) {
   const { rows, count } = await AssignmentUser.findAndCountAll({
     where: { ...(userId && { userId }), ...(taskId && { taskId }), ...(status && { status }) },
-    include: [taskTree(content), { model: User, as: 'user', required: true }],
+    include: [taskTree({ ...content, kind: 'all' }), { model: User, as: 'user', required: true }],
     order: [['availableAt', 'DESC'], ['id', 'DESC']], limit: pageSize, offset: (page - 1) * pageSize,
   });
   return { items: rows.map(presentAssignment), total: count, page, pageSize };
@@ -37,9 +37,10 @@ export async function listAssignments({ userId, taskId, status, page, pageSize, 
 
 /** Manual override: gives any published task to chosen students, whatever their schedule says. */
 export const assignManually = ({ taskId, userIds, availableAt, dueAt, note }, ctx) => sequelize.transaction(async (transaction) => {
-  const task = await Task.findByPk(taskId, { transaction });
+  const task = await Task.findByPk(taskId, { include: 'day', transaction });
   if (!task) throw notFound('Task');
   if (task.status !== 'published') throw conflict('Publish the task before you assign it');
+  if (task.day.kind === 'assessment') throw conflict('The final assessment opens by itself when the student is ready for it');
   const students = await User.findAll({ where: { id: userIds, roleId: ROLE.STUDENT }, transaction });
   if (students.length !== new Set(userIds).size) throw invalid('One of the selected students no longer exists');
 

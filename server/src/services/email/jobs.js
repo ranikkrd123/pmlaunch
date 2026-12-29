@@ -3,10 +3,11 @@ import { DateTime } from 'luxon';
 import { Op } from 'sequelize';
 import { env } from '../../config/env.js';
 import { AssignmentUser, Day, EmailMessage, Enrollment, JobRun, Program, Resource, Submission, SubmissionFile, Task, User } from '../../models/index.js';
-import { localDate, zone } from '../../utils/dates.js';
+import { dayNo, localDate, zone } from '../../utils/dates.js';
 import { progressOf } from '../programs.js';
 import { processPush } from '../push.js';
 import { tick, withoutPaused } from '../schedule.js';
+import { announceWeeklyReports, ensureWeeklyReport } from '../weeklyReports.js';
 import { planRows, scoresOf } from './events.js';
 import { withLock } from './lock.js';
 import { processQueue, queueAdmins, queueEmail } from './queue.js';
@@ -19,12 +20,12 @@ const local = (d) => DateTime.fromJSDate(new Date(d), { zone });
 const atTime = (d, time) => { const [hour, minute] = time.split(':').map(Number); return local(d).set({ hour, minute, second: 0, millisecond: 0 }).toJSDate(); };
 const student = { model: User, as: 'user', required: true, where: { status: 'active' }, attributes: ['id', 'fullName', 'email', 'status'] };
 const withDay = { model: Task, as: 'task', required: true, include: { model: Day, as: 'day' } };
-const about = (r) => ({ assignmentId: r.id, dayNumber: r.task.day.dayNumber, title: r.task.title, dueAt: r.dueAt });
+const about = (r) => ({ assignmentId: r.id, dayNumber: dayNo(r.task.day), title: r.task.title, dueAt: r.dueAt });
 
 /** One message per opened task, at the chosen time but never before the task is open. Older openings are not announced late. */
 export async function queueDailyTasks(now = new Date()) {
   const settings = await getEmailSettings();
-  const rows = await AssignmentUser.findAll({ where: { onHold: false, availableAt: { [Op.lte]: now, [Op.gt]: new Date(+now - 24 * HOUR) } }, include: [withDay, student], order: ['availableAt', 'id'] });
+  const rows = await AssignmentUser.findAll({ where: { onHold: false, availableAt: { [Op.lte]: now, [Op.gt]: new Date(+now - 24 * HOUR) } }, include: [{ ...withDay, include: { ...withDay.include, required: true, where: { kind: 'training' } } }, student], order: ['availableAt', 'id'] });
   const groups = new Map();
   for (const r of rows) { const k = `${r.userId}:${localDate(r.availableAt)}`; groups.set(k, [...(groups.get(k) ?? []), r]); }
   let queued = 0;
@@ -50,8 +51,13 @@ export async function queueReminders(now = new Date()) {
     include: [withDay, student],
   }));
   const today = localDate(now);
+  // Reminders already written, so that the limits per task and per day hold across all runs.
+  const sent = rows.length ? await EmailMessage.findAll({ where: { notificationType: 'deadline_reminder', recipientUserId: [...new Set(rows.map((r) => r.userId))], createdAt: { [Op.gt]: new Date(+now - 45 * 24 * HOUR) } }, attributes: ['recipientUserId', 'relatedEntityId', 'createdAt', 'idempotencyKey'] }) : [];
+  const tally = (m, k) => m.set(k, (m.get(k) ?? 0) + 1);
+  const perTask = sent.reduce((m, e) => tally(m, Number(e.relatedEntityId)), new Map());
+  const perDay = sent.filter((e) => localDate(e.createdAt) === today).reduce((m, e) => tally(m, e.recipientUserId), new Map());
   let queued = 0;
-  for (const r of rows) {
+  for (const r of rows.sort((a, b) => a.dueAt - b.dueAt)) {
     const before = new Date(+r.dueAt - s.remindBeforeHours * HOUR);
     const late = r.dueAt <= now ? Math.round(DateTime.fromISO(today).diff(DateTime.fromISO(localDate(r.dueAt)), 'days').days) : 0;
     let stage = null;
@@ -63,8 +69,10 @@ export async function queueReminders(now = new Date()) {
     // A task that opened inside the reminder window was just announced, so an extra "due soon" would only repeat it.
     if (!stage && r.dueAt > now && s.remindBeforeHours && now >= before && r.availableAt <= before) stage = 'before';
     if (!stage && late > 0 && s.overdueDays.includes(late) && now >= atTime(now, s.overdueTime)) stage = 'overdue';
-    if (!stage) continue;
-    queued += await queueEmail('deadline_reminder', r.user, { ...about(r), stage }, { key: `${stage}${stage === 'overdue' ? late : ''}-${r.id}-${+r.dueAt}`, related: ['assignment', r.id], settings: s });
+    if (!stage || (perTask.get(r.id) ?? 0) >= s.maxRemindersPerTask || (perDay.get(r.userId) ?? 0) >= s.maxRemindersPerDay) continue;
+    const added = await queueEmail('deadline_reminder', r.user, { ...about(r), stage }, { key: `${stage}${stage === 'overdue' ? late : ''}-${r.id}-${+r.dueAt}`, related: ['assignment', r.id], settings: s });
+    if (added) { tally(perTask, r.id); tally(perDay, r.userId); }
+    queued += added;
   }
   return queued;
 }
@@ -75,15 +83,18 @@ export async function queueWeeklyReports(now = new Date()) {
   const plans = await Enrollment.findAll({ where: { status: 'active' }, include: [student, { model: Program, as: 'program', required: true, where: { status: 'published' } }] });
   const end = local(now); const start = end.minus({ days: 7 }).startOf('day'); const since = start.toJSDate();
   let queued = 0;
+  let reports = 0;
   for (const plan of plans) {
     const rows = await planRows(plan.userId, plan.programId);
     const progress = progressOf(rows, plan, now);
     if (!progress.unlockedDays) continue; // not started
     const finished = rows.filter((r) => ['completed', 'approved'].includes(r.status) && r.completedAt >= since);
     if (progress.approved === progress.totalDays && !finished.length) continue; // finished in an earlier week
+    const report = await ensureWeeklyReport(plan, now);
+    if (report) reports += 1;
     const sent = await Submission.findAll({ where: { assignmentUserId: rows.map((r) => r.id), status: { [Op.ne]: 'draft' } } });
     queued += await queueEmail('weekly_report', plan.user, {
-      programId: plan.programId, programTitle: plan.program.title, from: start.toISODate(), to: end.minus({ days: end.hour < 12 ? 1 : 0 }).toISODate(),
+      programId: plan.programId, programTitle: plan.program.title, reportId: report?.id, from: start.toISODate(), to: end.minus({ days: end.hour < 12 ? 1 : 0 }).toISODate(),
       assigned: progress.totalDays, unlocked: progress.unlockedDays, submitted: new Set(sent.map((x) => x.assignmentUserId)).size, approved: progress.approved,
       pendingReview: progress.submitted + progress.underReview, revision: progress.revisionRequired, overdue: progress.overdue, completionPercent: progress.completionPercent,
       week: {
@@ -92,6 +103,7 @@ export async function queueWeeklyReports(now = new Date()) {
       },
     }, { key: `${plan.id}-${end.toFormat("kkkk'W'WW")}`, related: ['enrollment', plan.id], settings });
   }
+  await announceWeeklyReports(reports, now);
   return queued;
 }
 

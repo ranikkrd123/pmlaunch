@@ -2,6 +2,7 @@ import { Op } from 'sequelize';
 import {
   Assignment, AssignmentUser, Criterion, Day, Phase, Program, Question, Resource, Task, sequelize,
 } from '../models/index.js';
+import { dayNo } from '../utils/dates.js';
 import { badRequest, conflict, invalid, notFound } from '../utils/errors.js';
 import { audit } from './audit.js';
 import { syncSchedule } from './schedule.js';
@@ -26,7 +27,7 @@ export const presentTask = (t) => ({
   maxMarks: Number(t.maxMarks), estimatedMinutes: t.estimatedMinutes, availableFrom: t.availableFrom, dueAt: t.dueAt, dueInDays: t.dueInDays,
   status: t.status, trainingDayId: t.trainingDayId,
   ...(t.day && {
-    day: { id: t.day.id, dayNumber: t.day.dayNumber, title: t.day.title, status: t.day.status },
+    day: { id: t.day.id, kind: t.day.kind, dayNumber: dayNo(t.day), title: t.day.title, status: t.day.status },
     ...(t.day.phase && { phase: { id: t.day.phase.id, title: t.day.phase.title } }),
     ...(t.day.program && { program: { id: t.day.program.id, title: t.day.program.title, status: t.day.program.status } }),
   }),
@@ -35,12 +36,14 @@ export const presentTask = (t) => ({
   ...(t.resources && { resources: t.resources.map(presentResource) }),
 });
 
+const isTraining = (day) => day.kind === 'training'; // the final assessment is managed on its own page
+
 // ---- programs ----
 export async function listPrograms() {
   const programs = await Program.findAll({ order: [['createdAt', 'DESC']], include: ['phases', 'days', 'enrollments'] });
   return programs.map((p) => ({
     id: p.id, title: p.title, description: p.description, durationDays: p.durationDays, status: p.status, createdAt: p.createdAt,
-    phaseCount: p.phases.length, dayCount: p.days.length, publishedDayCount: p.days.filter((d) => d.status === 'published').length, studentCount: p.enrollments.length,
+    phaseCount: p.phases.length, dayCount: p.days.filter(isTraining).length, publishedDayCount: p.days.filter((d) => isTraining(d) && d.status === 'published').length, studentCount: p.enrollments.length,
   }));
 }
 
@@ -119,6 +122,7 @@ export const createDay = (input, ctx) => tx(async (transaction) => {
 });
 export const updateDay = (id, input, ctx) => tx(async (transaction) => {
   const day = await find(Day, id, 'Day', { transaction });
+  if (!isTraining(day)) throw notFound('Day');
   await assertDaySlot({ programId: day.programId, phaseId: input.phaseId ?? day.phaseId, dayNumber: input.dayNumber ?? day.dayNumber, ignoreId: day.id }, transaction);
   const { programId: _ignored, ...patch } = input;
   await day.update(patch, { transaction });
@@ -134,13 +138,13 @@ export const deleteDay = (id, ctx) => tx(async (transaction) => {
 });
 /** The existing day numbers are kept and dealt out again in the new order. */
 export const reorderDays = (programId, items, ctx) => tx(async (transaction) => {
-  const days = await Day.findAll({ where: { programId }, transaction });
+  const days = await Day.findAll({ where: { programId, kind: 'training' }, transaction });
   if (!sameSet(items.map((i) => i.id), days.map((d) => d.id))) throw badRequest('The day list is out of date. Reload the page.');
   const phases = new Set((await Phase.findAll({ where: { programId }, transaction })).map((p) => p.id));
   if (items.some((i) => !phases.has(i.phaseId))) throw badRequest('Unknown phase');
   const numbers = days.map((d) => d.dayNumber).sort((a, b) => a - b);
   // Park the numbers first so the unique key is never violated half way.
-  await sequelize.query('UPDATE training_days SET day_number = day_number + 20000 WHERE program_id = ?', { replacements: [programId], transaction });
+  await sequelize.query('UPDATE training_days SET day_number = day_number + 20000 WHERE program_id = ? AND kind = \'training\'', { replacements: [programId], transaction });
   for (const [index, item] of items.entries()) {
     await Day.update({ dayNumber: numbers[index], phaseId: item.phaseId }, { where: { id: item.id }, transaction });
   }
@@ -149,7 +153,8 @@ export const reorderDays = (programId, items, ctx) => tx(async (transaction) => 
 });
 export const duplicateDay = (id, { dayNumber, phaseId }, ctx) => tx(async (transaction) => {
   const day = await find(Day, id, 'Day', { include: { model: Task, as: 'tasks', include: TASK_CHILDREN }, transaction });
-  const number = dayNumber ?? (await Day.max('dayNumber', { where: { programId: day.programId }, transaction })) + 1;
+  if (!isTraining(day)) throw notFound('Day');
+  const number = dayNumber ?? (await Day.max('dayNumber', { where: { programId: day.programId, kind: 'training' }, transaction })) + 1;
   const target = { programId: day.programId, phaseId: phaseId ?? day.phaseId, dayNumber: number };
   await assertDaySlot(target, transaction);
   const copy = await Day.create({ ...target, title: `${day.title} (copy)`.slice(0, 200), description: day.description, status: 'draft' }, { transaction });
@@ -163,6 +168,7 @@ const sum = (criteria) => Math.round(criteria.reduce((s, c) => s + Number(c.maxM
 
 function assertPublishable(task, { questions, criteria }) {
   const fields = {};
+  if (task.day?.kind === 'assessment' && !Number(task.passingMarks)) fields.passingMarks = 'A final assessment needs passing marks';
   if (!criteria.length) fields.criteria = 'Add at least one evaluation criterion';
   else if (sum(criteria) !== Number(task.maxMarks)) fields.criteria = `Criteria add up to ${sum(criteria)}, but maximum marks is ${Number(task.maxMarks)}`;
   if (!task.instructions?.trim() && !questions.length) fields.instructions = 'Add instructions or at least one question';
@@ -189,7 +195,7 @@ export async function getTask(id, transaction) {
 export async function listTasks({ programId, phaseId, dayId, status, q, page, pageSize }) {
   const { rows, count } = await Task.findAndCountAll({
     where: { ...(status && { status }), ...(q && { title: { [Op.like]: `%${q}%` } }), ...(dayId && { trainingDayId: dayId }) },
-    include: { ...DAY_CONTEXT, required: true, where: { ...(programId && { programId }), ...(phaseId && { phaseId }) }, include: ['phase', { model: Program, as: 'program', required: true }] },
+    include: { ...DAY_CONTEXT, required: true, where: { kind: 'training', ...(programId && { programId }), ...(phaseId && { phaseId }) }, include: ['phase', { model: Program, as: 'program', required: true }] },
     order: [[{ model: Day, as: 'day' }, 'programId'], [{ model: Day, as: 'day' }, 'dayNumber'], 'sortOrder', 'id'],
     limit: pageSize, offset: (page - 1) * pageSize,
   });
@@ -220,6 +226,7 @@ export const updateTask = (id, input, ctx) => tx(async (transaction) => {
   const day = await find(Day, values.trainingDayId, 'Day', { transaction });
   const oldDay = await Day.findByPk(task.trainingDayId, { transaction });
   if (day.programId !== oldDay.programId && await hasStudentWork(id, transaction)) throw conflict('Students have started this task, so it cannot move to another program');
+  if (day.kind !== oldDay.kind) throw conflict('A task cannot move between the training days and the final assessment');
   await task.update(values, { transaction });
   await syncChildren(Question, id, questions, transaction);
   await syncChildren(Criterion, id, criteria, transaction);
@@ -296,7 +303,7 @@ export const duplicateTask = (id, ctx) => tx(async (transaction) => {
 export async function listQuestions({ taskId, programId, q, page, pageSize }) {
   const { rows, count } = await Question.findAndCountAll({
     where: { ...(taskId && { taskId }), ...(q && { questionText: { [Op.like]: `%${q}%` } }) },
-    include: { model: Task, as: 'task', required: true, include: { model: Day, as: 'day', required: true, where: programId ? { programId } : {}, include: { model: Program, as: 'program', required: true } } },
+    include: { model: Task, as: 'task', required: true, include: { model: Day, as: 'day', required: true, where: { kind: 'training', ...(programId && { programId }) }, include: { model: Program, as: 'program', required: true } } },
     order: [['taskId', 'ASC'], ['sortOrder', 'ASC']], limit: pageSize, offset: (page - 1) * pageSize,
   });
   return {

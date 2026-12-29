@@ -3,6 +3,7 @@ import { Op } from 'sequelize';
 import { env } from '../../config/env.js';
 import { AssignmentUser, EmailMessage, EmailPreference, User, sequelize } from '../../models/index.js';
 import { issueToken } from '../passwordTokens.js';
+import { wantEmail } from '../notificationPreferences.js';
 import { ROLE } from '../notifications.js';
 import { LOGO } from './layout.js';
 import { withLock } from './lock.js';
@@ -29,6 +30,10 @@ export async function queueEmail(type, users, data, { key, related, transaction,
   if (t.preference && people.length) {
     const off = await EmailPreference.findAll({ where: { userId: people.map((u) => u.id), [t.preference]: false }, attributes: ['userId'], transaction });
     people = people.filter((u) => !off.some((o) => o.userId === u.id));
+  }
+  if (t.adminChoice && people.length) {
+    const wanted = await wantEmail(people.map((u) => u.id), t.adminChoice, transaction);
+    people = people.filter((u) => wanted.includes(u.id));
   }
   if (!people.length) return 0;
   const rows = people.map((u) => {

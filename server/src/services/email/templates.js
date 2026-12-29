@@ -125,7 +125,7 @@ export const TYPES = {
         ...(d.week.averageScore == null ? [] : [`Average score of approved tasks: ${d.week.averageScore}%`]),
       ]),
       table([['Total days assigned', d.assigned], ['Days unlocked', d.unlocked], ['Tasks submitted', d.submitted], ['Tasks approved', d.approved], ['Waiting for review', d.pendingReview], ['Revision required', d.revision], ['Overdue', d.overdue], ['Completed', percent(d.completionPercent)]]),
-      button('See your progress', link('/my-progress')),
+      button(d.reportId ? 'Open the full report' : 'See your progress', link(d.reportId ? `/my-reports/${d.reportId}` : '/my-progress')),
     ],
   },
   phase_completed: {
@@ -147,6 +147,26 @@ export const TYPES = {
       table([['Completed on', date(d.completedAt)], ['Completed tasks', d.completedTasks], ['Final score', percent(d.averageScore)], ['Best score', percent(d.bestScore)]]),
       p('Your submissions, marks and feedback stay available in your account.'),
       button('See your results', link('/my-results')),
+    ],
+  },
+  final_assessment_available: {
+    label: 'Final assessment available', group: 'student', priority: 3, hours: 72,
+    sample: { fullName: 'Asha Verma', programTitle: '90-Day IT Project Manager Program', parts: 8 },
+    subject: () => 'Your final assessment is open',
+    build: (d) => [
+      p(`You reached the final assessment of ${d.programTitle}.`), table([['Parts to complete', d.parts]]),
+      p('You can do the parts in any order. Your trainer reviews each one. You get your certificate when all mandatory parts are passed and your trainer approves it.'),
+      button('Open the final assessment', link('/final-assessment')),
+    ],
+  },
+  certificate_issued: {
+    label: 'Certificate issued', group: 'student', mandatory: true, priority: 2, hours: 72,
+    sample: { fullName: 'Asha Verma', programTitle: '90-Day IT Project Manager Program', completionDate: '2027-04-10', number: 'PML-2027-EXAMPLE234' },
+    subject: () => 'Your certificate is ready',
+    build: (d) => [
+      p(`Congratulations, ${d.fullName}. Your certificate for ${d.programTitle} is ready.`), label('Program completed', 'good'),
+      table([['Completed on', date(d.completionDate)], ['Certificate ID', d.number]]), p('Sign in to download it as a PDF. Anyone can check it with the certificate ID.'),
+      button('Get your certificate', link('/final-assessment')),
     ],
   },
   // ---- account security ----
@@ -172,46 +192,52 @@ export const TYPES = {
   },
   // ---- administrators ----
   admin_student_created: {
-    label: 'New student account', group: 'admin', priority: 5, hours: 72,
+    label: 'New student account', group: 'admin', adminChoice: 'students', priority: 5, hours: 72,
     sample: { studentId: 2, studentName: 'Asha Verma', email: 'student@example.com' },
     subject: () => 'A student account was created',
     build: (d) => [p('A new student account was created.'), table([['Student', d.studentName], ['Email', d.email]]), button('Open the student', link(`/admin/users/${d.studentId}`))],
   },
   admin_program_assigned: {
-    label: 'Program assigned', group: 'admin', priority: 5, hours: 72,
+    label: 'Program assigned', group: 'admin', adminChoice: 'students', priority: 5, hours: 72,
     sample: { studentId: 2, programId: 1, studentName: 'Asha Verma', programTitle: '90-Day IT Project Manager Program', startDate: '2027-01-04' },
     subject: () => 'A training program was assigned',
     build: (d) => [p('A student was given a complete program.'), table([['Student', d.studentName], ['Program', d.programTitle], ['Start date', date(d.startDate)]]), button('Open the schedule', link(`/admin/users/${d.studentId}/programs/${d.programId}`))],
   },
   admin_task_submitted: {
-    label: 'Task submitted', group: 'admin', priority: 4, hours: 72,
+    label: 'Task submitted', group: 'admin', adminChoice: 'submissions', priority: 4, hours: 72,
     sample: { submissionId: 1, studentName: 'Asha Verma', dayNumber: 3, title: 'Project stakeholders', submittedAt: '2027-01-06T09:12:00.000Z', submissionNumber: 1 },
     subject: () => 'New submission to review',
     build: (d) => [p('A student submitted a task. It is waiting for your review.'), table([['Student', d.studentName], ['Day', d.dayNumber], ['Task', d.title], ['Submitted', moment(d.submittedAt)], ['Late', d.isLate ? 'Yes' : null]]), button('Review it', link(`/admin/submissions/${d.submissionId}/review`))],
   },
   admin_task_resubmitted: {
-    label: 'Task resubmitted', group: 'admin', priority: 4, hours: 72,
+    label: 'Task resubmitted', group: 'admin', adminChoice: 'submissions', priority: 4, hours: 72,
     sample: { submissionId: 2, studentName: 'Asha Verma', dayNumber: 3, title: 'Project stakeholders', submittedAt: '2027-01-07T09:12:00.000Z', submissionNumber: 2 },
     subject: () => 'A corrected submission is ready to review',
     build: (d) => [p('A student sent a new version after your comments.'), table([['Student', d.studentName], ['Day', d.dayNumber], ['Task', d.title], ['Attempt', d.submissionNumber], ['Submitted', moment(d.submittedAt)]]), button('Review it', link(`/admin/submissions/${d.submissionId}/review`))],
   },
   admin_task_overdue: {
-    label: 'Task overdue', group: 'admin', priority: 6, hours: 48,
+    label: 'Task overdue', group: 'admin', adminChoice: 'overdue', priority: 6, hours: 48,
     sample: { studentId: 2, studentName: 'Asha Verma', items: ['Day 3: Project stakeholders'] },
     subject: () => 'A student has overdue work',
     build: (d) => [p(`${d.studentName} has not submitted in time.`), list('Overdue', d.items.length > 10 ? [...d.items.slice(0, 10), `and ${d.items.length - 10} more`] : d.items), button('See overdue work', link(`/admin/assignments?userId=${d.studentId}&status=overdue`))],
   },
   admin_phase_completed: {
-    label: 'Phase completed', group: 'admin', priority: 6, hours: 72,
+    label: 'Phase completed', group: 'admin', adminChoice: 'students', priority: 6, hours: 72,
     sample: { studentId: 2, programId: 1, studentName: 'Asha Verma', phaseTitle: 'Phase 1: Foundations', averageScore: 82.5 },
     subject: () => 'A student completed a phase',
     build: (d) => [p('A student completed a training phase.'), table([['Student', d.studentName], ['Phase', d.phaseTitle], ['Average score', percent(d.averageScore)]]), button('Open the schedule', link(`/admin/users/${d.studentId}/programs/${d.programId}`))],
   },
   admin_program_completed: {
-    label: 'Program completed', group: 'admin', priority: 5, hours: 72,
+    label: 'Program completed', group: 'admin', adminChoice: 'students', priority: 5, hours: 72,
     sample: { studentId: 2, programId: 1, studentName: 'Asha Verma', programTitle: '90-Day IT Project Manager Program', averageScore: 84.2 },
     subject: () => 'A student completed the program',
     build: (d) => [p('A student completed the whole program.'), table([['Student', d.studentName], ['Program', d.programTitle], ['Final score', percent(d.averageScore)]]), button('Open the schedule', link(`/admin/users/${d.studentId}/programs/${d.programId}`))],
+  },
+  admin_certificate_ready: {
+    label: 'Certificate ready to approve', group: 'admin', priority: 4, hours: 72,
+    sample: { studentId: 2, programId: 1, studentName: 'Asha Verma', programTitle: '90-Day IT Project Manager Program', finalScore: 82.4 },
+    subject: () => 'A certificate is ready for your approval',
+    build: (d) => [p('A student met every condition for the certificate. It is issued only after you approve it.'), table([['Student', d.studentName], ['Program', d.programTitle], ['Final score', percent(d.finalScore)]]), button('Check and approve', link(`/admin/users/${d.studentId}/programs/${d.programId}/completion`))],
   },
   admin_storage_critical: {
     label: 'Storage almost full', group: 'admin', priority: 2, hours: 48,

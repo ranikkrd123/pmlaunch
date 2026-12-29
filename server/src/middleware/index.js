@@ -51,6 +51,7 @@ export const resetLimiters = [
   limiter({ windowMs: 15 * 60_000, limit: 5, keyGenerator: (req) => `${ipKeyGenerator(req.ip)}|${String(req.body?.email).trim().toLowerCase()}` }),
 ];
 export const tokenLimiter = limiter({ windowMs: 15 * 60_000, limit: 30 });
+export const verifyLimiter = limiter({ windowMs: 15 * 60_000, limit: env.isTest ? 1000 : 60 });
 export const emailTestLimiter = limiter({ windowMs: 15 * 60_000, limit: env.isTest ? 1000 : 20 });
 
 /** Cookie-authenticated endpoints need this header, which other sites cannot send without a CORS preflight. */

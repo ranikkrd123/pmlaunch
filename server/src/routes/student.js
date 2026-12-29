@@ -7,6 +7,10 @@ import * as student from '../services/student.js';
 import { saveDraft, startTask, submitTask } from '../services/submissions.js';
 import { getSubmission, listSubmissions } from '../services/submissionViews.js';
 import * as uploads from '../services/uploads.js';
+import { myAssessments } from '../services/assessment.js';
+import { findCertificate, myCertificates } from '../services/certificates.js';
+import { getWeeklyReport, listWeeklyReports } from '../services/weeklyReports.js';
+import { sendCertificate, sendWeeklyReport } from './downloads.js';
 import * as s from './schemas.js';
 
 export const studentRoutes = Router();
@@ -35,6 +39,12 @@ r.post('/tasks/:id/submit', validate({ params: s.idParam, body: s.draftBody }), 
   const submission = await submitTask(req.user.id, req.ids.id, req.body, req.ctx);
   res.status(201).json({ submissionId: submission.id, submissionNumber: submission.submissionNumber });
 });
+
+r.get('/assessment', async (req, res) => res.json(await myAssessments(req.user.id)));
+r.get('/certificates', async (req, res) => res.json(await myCertificates(req.user.id)));
+r.get('/certificates/:id/pdf', byId, async (req, res) => sendCertificate(res, await findCertificate(req.ids.id, req.user.id)));
+r.get('/weekly-reports', validate({ query: s.reportListQuery }), async (req, res) => res.json(await listWeeklyReports({ ...req.filters, userId: req.user.id })));
+r.get('/weekly-reports/:id', validate({ params: s.idParam, query: s.formatQuery }), async (req, res) => sendWeeklyReport(res, await getWeeklyReport(req.ids.id, req.user.id), req.filters.format));
 
 r.get('/submissions', validate({ query: s.submissionQuery }), async (req, res) => res.json(await listSubmissions({ ...req.filters, userId: req.user.id })));
 r.get('/submissions/:id', byId, async (req, res) => res.json(await getSubmission(req.ids.id, { userId: req.user.id })));

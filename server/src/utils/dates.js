@@ -7,6 +7,10 @@ export const localNow = () => DateTime.now().setZone(zone);
 export const dayStart = (iso) => DateTime.fromISO(iso, { zone }).startOf('day').toUTC().toJSDate();
 export const dayEnd = (iso) => DateTime.fromISO(iso, { zone }).endOf('day').startOf('second').toUTC().toJSDate();
 export const formatLocal = (date) => (date ? DateTime.fromJSDate(new Date(date), { zone }).toFormat('dd LLL yyyy, HH:mm') : '');
+/** The final assessment has no day number that people should see. */
+export const FINAL = 'Final assessment';
+export const dayNo = (day) => (day.kind === 'assessment' ? null : day.dayNumber);
+export const dayText = (day, title) => (day.kind === 'assessment' ? `${FINAL}: ${title}` : `Day ${day.dayNumber}: ${title}`);
 export const addDays = (iso, days) => DateTime.fromISO(iso, { zone: 'utc' }).plus({ days }).toISODate();
 export const daysBetween = (from, to) => Math.round(DateTime.fromISO(to, { zone: 'utc' }).diff(DateTime.fromISO(from, { zone: 'utc' }), 'days').days);
 

@@ -17,13 +17,13 @@ const GROUPS = { pending: OPEN, review: ['submitted', 'under_review'], completed
 export async function listMyTasks(userId, { group, status, programId, page, pageSize }) {
   const { rows, count } = await AssignmentUser.findAndCountAll({
     where: { ...visibleTo(userId), ...(group && { status: GROUPS[group] }), ...(status && { status }) },
-    include: taskTree({ programId }), order: [['availableAt', 'DESC'], ['id', 'DESC']], limit: pageSize, offset: (page - 1) * pageSize,
+    include: taskTree({ programId, kind: 'all' }), order: [['availableAt', 'DESC'], ['id', 'DESC']], limit: pageSize, offset: (page - 1) * pageSize,
   });
   return { items: rows.map(presentAssignment), total: count, page, pageSize };
 }
 
 export async function getMyTask(userId, id) {
-  const row = await AssignmentUser.findOne({ where: { id, ...visibleTo(userId) }, include: taskTree({}, { include: ['questions', 'resources', 'criteria'] }) });
+  const row = await AssignmentUser.findOne({ where: { id, ...visibleTo(userId) }, include: taskTree({ kind: 'all' }, { include: ['questions', 'resources', 'criteria'] }) });
   if (!row) throw notFound('Task');
   const submissions = await Submission.findAll({ where: { assignmentUserId: row.id }, order: [['submissionNumber', 'DESC']] });
   const draft = submissions.find((s) => s.status === 'draft');
@@ -85,7 +85,7 @@ export async function calendar(userId, programId) {
 export async function dashboard(userId) {
   const today = localDate(new Date());
   const [rows, programs, latest] = await Promise.all([
-    AssignmentUser.findAll({ where: visibleTo(userId), include: taskTree(), order: [['availableAt', 'DESC'], ['id', 'DESC']] }),
+    AssignmentUser.findAll({ where: visibleTo(userId), include: taskTree({ kind: 'all' }), order: [['availableAt', 'DESC'], ['id', 'DESC']] }),
     myPrograms(userId),
     Evaluation.findOne({
       where: { status: 'final', isCurrent: true }, order: [['finalizedAt', 'DESC']],
@@ -96,7 +96,7 @@ export async function dashboard(userId) {
   const open = items.filter((i) => OPEN.includes(i.status));
   const submissions = await Submission.findAll({ where: { userId, status: { [Op.ne]: 'draft' } }, include: { model: Task, as: 'task' }, order: [['submittedAt', 'DESC']], limit: 5 });
   return {
-    summary: summarize(rows), programs,
+    summary: summarize(rows.filter((r) => r.task.day.kind === 'training')), programs,
     today: items.filter((i) => localDate(i.availableAt) === today),
     pending: open.filter((i) => localDate(i.availableAt) !== today).slice(0, 6),
     completed: items.filter((i) => i.status === 'completed').slice(0, 5),

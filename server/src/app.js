@@ -6,12 +6,14 @@ import express from 'express';
 import helmet from 'helmet';
 import { env, SERVER_ROOT } from './config/env.js';
 import { sequelize } from './db/sequelize.js';
-import { apiLimiter, errorHandler, notFoundHandler } from './middleware/index.js';
+import { apiLimiter, errorHandler, notFoundHandler, validate, verifyLimiter } from './middleware/index.js';
 import { adminRoutes } from './routes/admin.js';
 import { authRoutes, profileRoutes } from './routes/auth.js';
 import { fileRoutes, mediaRoutes } from './routes/media.js';
 import { notificationRoutes } from './routes/notifications.js';
+import { certificateNumber } from './routes/schemas.js';
 import { studentRoutes } from './routes/student.js';
+import { verifyCertificate } from './services/certificates.js';
 
 export function createApp() {
   const app = express();
@@ -40,6 +42,7 @@ export function createApp() {
   app.use('/api/notifications', notificationRoutes);
   app.use('/api/admin', adminRoutes);
   app.use('/api/student', studentRoutes);
+  app.get('/api/certificates/:number', verifyLimiter, validate({ params: certificateNumber }), async (req, res) => res.set('Cache-Control', 'no-store').json(await verifyCertificate(req.ids.number))); // open to everyone
   app.use('/api', fileRoutes);
   app.use('/api', notFoundHandler);
 

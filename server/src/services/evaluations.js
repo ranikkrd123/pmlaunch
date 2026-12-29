@@ -1,5 +1,6 @@
 import { AssignmentUser, Criterion, Evaluation, EvaluationScore, FEEDBACK_FIELDS, Feedback, Submission, Task, sequelize } from '../models/index.js';
 import { conflict, invalid, notFound } from '../utils/errors.js';
+import { afterApproval } from './assessment.js';
 import { audit } from './audit.js';
 import { taskReviewed } from './email/events.js';
 import { notify } from './notifications.js';
@@ -60,6 +61,10 @@ export const evaluate = (id, { scores, feedback: input, decision, revisionDueAt 
   const scored = scoreRows(await loadCriteria(submission.taskId, transaction), scores, Boolean(decision));
   const feedback = cleanFeedback(input);
   if (decision) requireFeedback(feedback);
+  const task = await Task.findByPk(submission.taskId, { include: 'day', transaction });
+  if (decision === 'approved' && task.day.kind === 'assessment' && scored.totalMarks < Number(task.passingMarks)) {
+    throw conflict(`This final assessment needs at least ${Number(task.passingMarks)} marks to be approved. Request a revision instead.`, { code: 'BELOW_PASSING_MARKS' });
+  }
 
   let evaluation = await Evaluation.findOne({ where: { submissionId: id, status: 'draft' }, include: 'scores', transaction });
   const before = evaluation ? snapshot(evaluation, evaluation.scores) : null;
@@ -84,7 +89,6 @@ export const evaluate = (id, { scores, feedback: input, decision, revisionDueAt 
     : { status: 'revision_required', finalScore: percent(evaluation), dueAt: revisionDueAt ?? null, dueRemindedAt: null }, { transaction });
   await audit(ctx, approved ? 'evaluation.approved' : 'evaluation.revision_requested', 'submission', id, { version: evaluation.version, before, after }, transaction);
 
-  const task = await Task.findByPk(submission.taskId, { transaction, paranoid: false });
   const link = `/my-submissions/${id}`;
   await notify(submission.userId, {
     type: 'evaluated', title: 'Feedback received', body: `${task.title}: ${after.total} / ${after.max}`, link, dedupeKey: `evaluated:${id}`,
@@ -94,6 +98,7 @@ export const evaluate = (id, { scores, feedback: input, decision, revisionDueAt 
     ? { type: 'approved', title: 'Feedback received: task approved', body: `${task.title}: ${after.total} / ${after.max}`, link, dedupeKey: `approved:${id}` }
     : { type: 'revision', title: 'Feedback received: revision required', body: `${task.title}. Read the feedback and send it again.`, link: `/my-tasks/${row.id}`, dedupeKey: `revision:${id}` }, transaction);
   await taskReviewed({ submission, row, task, evaluation, feedback, approved }, transaction);
+  if (approved) await afterApproval(submission.userId, task.day.programId, transaction);
 });
 
 /** Corrects a finished evaluation by adding a new version. The decision does not change. */
@@ -120,7 +125,8 @@ export const amend = (id, { scores, feedback: input, reason }, ctx) => sequelize
   const last = await Submission.findOne({ where: { assignmentUserId: row.id, status: ['revision_required', 'approved'] }, order: [['submissionNumber', 'DESC']], transaction });
   if (last.id === submission.id) await row.update({ finalScore: percent(next) }, { transaction });
   await audit(ctx, 'evaluation.marks_changed', 'submission', id, { reason, version: next.version, before: snapshot(current, current.scores), after: snapshot(next, linked) }, transaction);
-  const task = await Task.findByPk(submission.taskId, { transaction, paranoid: false });
+  const task = await Task.findByPk(submission.taskId, { include: 'day', transaction, paranoid: false });
+  if (current.decision === 'approved') await afterApproval(submission.userId, task.day.programId, transaction);
   await notify(submission.userId, {
     type: 'evaluated', title: 'Feedback updated', body: `${task.title}: ${totalMarks} / ${maxMarks}`, link: `/my-submissions/${id}`, dedupeKey: `amended:${id}:${next.version}`,
   }, transaction);

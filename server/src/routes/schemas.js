@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { REPORT_TYPES } from '../services/reports.js';
 import { TYPES as EMAIL_TYPES } from '../services/email/templates.js';
+import { CATEGORIES } from '../services/notificationPreferences.js';
 import { isPushService } from '../services/push.js';
 import { VIDEO_FORMATS } from '../storage/probe.js';
 
@@ -28,6 +29,7 @@ export const profileBody = z.object({ fullName: text(120, 'Name'), phone });
 
 const endpoint = z.string().max(1000).refine(isPushService, 'This browser uses an unknown push service');
 const encoded = (bytes) => z.string().max(100).regex(/^[\w-]+=*$/).refine((v) => Buffer.from(v, 'base64url').length === bytes, 'Not a valid key');
+
 export const pushDeviceBody = z.object({ endpoint });
 export const pushSubscribeBody = z.object({ endpoint, keys: z.object({ p256dh: encoded(65), auth: encoded(16) }) });
 
@@ -46,7 +48,7 @@ export const userQuery = z.object({ ...paging, q, status: pick('active', 'inacti
 export const taskQuery = z.object({ ...paging, ...contentFilters, q, status: pick('draft', 'published') });
 export const questionQuery = z.object({ ...paging, q, taskId, programId: contentFilters.programId });
 export const assignmentQuery = z.object({ ...paging, ...contentFilters, userId, taskId, status: pick(...ASSIGNMENT_STATUS) });
-export const submissionQuery = z.object({ ...paging, ...contentFilters, ...dates, userId, taskId, status: pick(...SUBMISSION_STATUS), evaluated: pick('true') });
+export const submissionQuery = z.object({ ...paging, ...contentFilters, ...dates, userId, taskId, status: pick(...SUBMISSION_STATUS), evaluated: pick('true'), view: pick('pending', 'revision', 'approved') });
 export const dashboardQuery = z.object({ ...contentFilters, ...dates, userId, status: pick(...ASSIGNMENT_STATUS) });
 export const analyticsQuery = z.object({ ...dates, programId: contentFilters.programId });
 export const logQuery = z.object({ ...paging, ...dates, userId, action: q });
@@ -147,5 +149,21 @@ export const emailSettingsBody = z.object({
   disabledTypes: z.array(z.enum(Object.keys(EMAIL_TYPES))).max(50).transform((l) => l.filter((t) => !EMAIL_TYPES[t].mandatory)),
   dailyTaskTime: clock, remindBeforeHours: count(0, 168), remindOnDueDate: z.boolean(), dueDateTime: clock,
   overdueDays: z.array(count(1, 30)).max(5, 'Use at most 5 days').transform((l) => [...new Set(l)].sort((a, b) => a - b)), overdueTime: clock,
+  maxRemindersPerTask: count(1, 10), maxRemindersPerDay: count(1, 20),
   storageLimitGb: nullable(count(1, 100000).nullable()), storageAlertPercent: count(50, 99),
 }).partial();
+
+// ---- notifications, final assessment, reports and certificates ----
+export const notificationQuery = z.object({ ...paging, unread: pick('true') });
+export const preferenceBody = z.object({ key: z.enum(Object.values(CATEGORIES).flat().map(([k]) => k)), inApp: z.boolean().optional(), email: z.boolean().optional() });
+const percentage = count(0, 100);
+export const rulesBody = z.object({
+  opensWhen: z.enum(['all_approved', 'all_open']), minTrainingAverage: percentage, minAssessmentAverage: percentage, assessmentWeight: percentage,
+  signatoryName: nullable(z.string().trim().max(120).nullable()),
+});
+export const partBody = z.object({ isMandatory: z.boolean(), passingMarks: marks });
+export const reportListQuery = z.object({ ...paging, userId, programId: contentFilters.programId });
+export const formatQuery = z.object({ format: optional(z.enum(['json', 'csv', 'pdf']).default('json')) });
+export const certificateBody = z.object({ userId: id, programId: id });
+export const revokeBody = z.object({ reason: text(500, 'Reason') });
+export const certificateNumber = z.object({ number: z.string().trim().min(8).max(30).regex(/^[A-Za-z0-9-]+$/, 'This is not a certificate ID') });

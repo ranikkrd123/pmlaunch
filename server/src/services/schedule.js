@@ -1,9 +1,10 @@
 import { DateTime } from 'luxon';
 import { Op } from 'sequelize';
 import { Assignment, AssignmentUser, Day, Enrollment, Program, Task, User, sequelize } from '../models/index.js';
-import { computeDueAt, scheduler, zone } from '../utils/dates.js';
+import { computeDueAt, dayText, scheduler, zone } from '../utils/dates.js';
 import { getSettings } from './settings.js';
 import { notify, notifyAdmins } from './notifications.js';
+import { openAssessments } from './assessment.js';
 import { tasksOverdue } from './email/events.js';
 
 const same = (a, b) => (a ? +new Date(a) : null) === (b ? +new Date(b) : null);
@@ -32,7 +33,7 @@ export async function syncSchedule({ programId, userId } = {}, transaction) {
     if (!tasksByProgram.has(e.programId)) {
       tasksByProgram.set(e.programId, await Task.findAll({
         where: { status: 'published' },
-        include: { model: Day, as: 'day', required: true, where: { programId: e.programId, status: 'published' } },
+        include: { model: Day, as: 'day', required: true, where: { programId: e.programId, status: 'published', kind: 'training' } },
         transaction,
       }));
     }
@@ -101,7 +102,7 @@ async function withdraw({ programId, userId }, transaction) {
     const live = task.status === 'published' && task.day.status === 'published'
       && task.day.program.status === 'published' && !task.day.program.deletedAt;
     if (!live) return true;
-    return !r.isManual && !enrolled.has(`${r.userId}:${task.day.programId}`);
+    return (!r.isManual || task.day.kind === 'assessment') && !enrolled.has(`${r.userId}:${task.day.programId}`);
   });
   if (stale.length) await AssignmentUser.destroy({ where: { id: stale.map((r) => r.id) }, transaction });
 }
@@ -111,7 +112,7 @@ const byUser = (rows) => {
   for (const r of rows) map.set(r.userId, [...(map.get(r.userId) ?? []), r]);
   return map;
 };
-const withTask = { model: Task, as: 'task', required: true, attributes: ['id', 'title'], include: { model: Day, as: 'day', attributes: ['id', 'programId', 'dayNumber'] } };
+const withTask = { model: Task, as: 'task', required: true, attributes: ['id', 'title'], include: { model: Day, as: 'day', attributes: ['id', 'programId', 'dayNumber', 'kind'] } };
 const activeUser = { model: User, as: 'user', required: true, where: { status: 'active' }, attributes: ['id', 'fullName'] };
 
 /** Deadlines do not run while the student's program is paused. */
@@ -122,7 +123,7 @@ export async function withoutPaused(rows, transaction) {
   return rows.filter((r) => !keys.has(`${r.userId}:${r.task.day.programId}`));
 }
 
-const day = (r) => `Day ${r.task.day.dayNumber}: ${r.task.title}`;
+const day = (r) => dayText(r.task.day, r.task.title);
 const until = (d) => DateTime.fromJSDate(d, { zone }).toFormat('d LLL, h:mm a');
 
 /** Sends one message per task, or a single summary when many change at once. */
@@ -181,4 +182,5 @@ export async function tick(now = new Date()) {
       (u, m) => notify(u, m, transaction));
     await tasksOverdue(late, transaction);
   });
+  await openAssessments();
 }

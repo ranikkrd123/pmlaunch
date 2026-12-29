@@ -1,5 +1,6 @@
 // Turns things that happen in the platform into e-mails. Every function writes to the queue in the caller's transaction.
 import { AssignmentUser, Day, Enrollment, Phase, Program, User } from '../../models/index.js';
+import { dayNo, dayText } from '../../utils/dates.js';
 import { taskTree } from '../assignments.js';
 import { progressOf } from '../programs.js';
 import { queueAdmins, queueEmail } from './queue.js';
@@ -44,7 +45,7 @@ export async function programStatus(plan, paused, pauseId, transaction) {
 
 export async function taskSubmitted({ submission, task, student }, transaction) {
   const { day } = await taskInfo(task, transaction);
-  const data = { submissionId: submission.id, dayNumber: day.dayNumber, title: task.title, submittedAt: submission.submittedAt, submissionNumber: submission.submissionNumber, isLate: submission.isLate };
+  const data = { submissionId: submission.id, dayNumber: dayNo(day), title: task.title, submittedAt: submission.submittedAt, submissionNumber: submission.submissionNumber, isLate: submission.isLate };
   const options = { key: submission.id, related: ['submission', submission.id], transaction };
   await queueEmail('submission_received', student, data, options);
   await queueAdmins(submission.submissionNumber > 1 ? 'admin_task_resubmitted' : 'admin_task_submitted', { ...data, studentName: student.fullName }, options);
@@ -53,9 +54,10 @@ export async function taskSubmitted({ submission, task, student }, transaction) 
 export async function taskReviewed({ submission, row, task, evaluation, feedback, approved }, transaction) {
   const { day } = await taskInfo(task, transaction);
   const user = await User.findByPk(submission.userId, { transaction });
-  const data = { submissionId: submission.id, assignmentId: row.id, programId: day.programId, dayNumber: day.dayNumber, title: task.title, totalMarks: Number(evaluation.totalMarks), maxMarks: Number(evaluation.maxMarks), feedback };
+  const data = { submissionId: submission.id, assignmentId: row.id, programId: day.programId, dayNumber: dayNo(day), title: task.title, totalMarks: Number(evaluation.totalMarks), maxMarks: Number(evaluation.maxMarks), feedback };
   const options = { key: submission.id, related: ['submission', submission.id], transaction };
   if (!approved) { await queueEmail('revision_required', user, { ...data, dueAt: row.dueAt }, options); return; }
+  if (day.kind === 'assessment') { await queueEmail('task_approved', user, data, options); return; }
 
   const enrollment = await Enrollment.findOne({ where: { userId: user.id, programId: day.programId }, include: { model: Program, as: 'program' }, transaction });
   const rows = await planRows(user.id, day.programId, transaction);
@@ -90,7 +92,7 @@ async function milestones({ user, enrollment, rows, phaseId }, transaction) {
 export async function tasksOverdue(rows, transaction) {
   const byStudent = Map.groupBy ? Map.groupBy(rows, (r) => r.userId) : rows.reduce((m, r) => m.set(r.userId, [...(m.get(r.userId) ?? []), r]), new Map());
   for (const list of byStudent.values()) {
-    await queueAdmins('admin_task_overdue', { studentId: list[0].userId, studentName: list[0].user.fullName, items: list.map((r) => `Day ${r.task.day.dayNumber}: ${r.task.title}`) },
+    await queueAdmins('admin_task_overdue', { studentId: list[0].userId, studentName: list[0].user.fullName, items: list.map((r) => dayText(r.task.day, r.task.title)) },
       { key: `${list[0].id}-${+list[0].dueAt}`, related: ['user', list[0].userId], transaction });
   }
 }

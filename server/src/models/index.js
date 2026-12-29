@@ -52,6 +52,7 @@ export const PasswordToken = define('PasswordToken', 'password_tokens', {
 }, { updatedAt: false });
 export const EmailPreference = define('EmailPreference', 'email_preferences', {
   userId: { type: num, primaryKey: true }, dailyTasks: T.BOOLEAN, reminders: T.BOOLEAN, weeklyReport: T.BOOLEAN,
+  choices: { type: T.TEXT, get() { return parseJson(this.getDataValue('choices')) ?? null; }, set(v) { this.setDataValue('choices', v && JSON.stringify(v)); } },
 });
 export const JobRun = define('JobRun', 'job_runs', {
   job: str(40), source: str(10), status: str(10), startedAt: T.DATE(3), finishedAt: T.DATE(3),
@@ -65,7 +66,7 @@ export const Program = define('Program', 'training_programs', {
 export const Phase = define('Phase', 'training_phases', { programId: num, title: str(200), description: T.TEXT, sortOrder: num });
 
 export const Day = define('Day', 'training_days', {
-  programId: num, phaseId: num, dayNumber: num, title: str(200), description: T.TEXT, status: str(20), availableOn: T.DATEONLY,
+  programId: num, phaseId: num, kind: { type: str(12), defaultValue: 'training' }, dayNumber: num, title: str(200), description: T.TEXT, status: str(20), availableOn: T.DATEONLY,
 });
 
 export const Task = define('Task', 'tasks', {
@@ -73,6 +74,7 @@ export const Task = define('Task', 'tasks', {
   activity: T.TEXT, assignment: T.TEXT, videoInstructions: T.TEXT, expectedSubmission: T.TEXT, passingMarks: dec,
   submissionType: str(20), expectedDurationMin: num, expectedDurationMax: num, maxMarks: dec, estimatedMinutes: num,
   availableFrom: T.DATE, dueAt: T.DATE, dueInDays: num, status: str(20), sortOrder: num, createdBy: num,
+  assessmentKey: str(30), isMandatory: { type: T.BOOLEAN, defaultValue: true },
 });
 
 export const Question = define('Question', 'questions', { taskId: num, questionText: T.TEXT, isRequired: T.BOOLEAN, sortOrder: num });
@@ -137,6 +139,16 @@ export const Feedback = define('Feedback', 'feedback', {
   evaluationId: num, ...Object.fromEntries(FEEDBACK_FIELDS.map((f) => [f, T.TEXT])),
 }, { freezeTableName: true });
 
+export const WeeklyReport = define('WeeklyReport', 'weekly_reports', {
+  userId: num, programId: num, weekStart: T.DATEONLY, weekEnd: T.DATEONLY,
+  data: { type: T.JSON, get() { return parseJson(this.getDataValue('data')); } },
+});
+export const Certificate = define('Certificate', 'certificates', {
+  certificateNumber: str(30), userId: num, programId: num, active: { type: T.BOOLEAN, defaultValue: true }, studentName: str(120), programTitle: str(200),
+  startDate: T.DATEONLY, completionDate: T.DATEONLY, finalScore: dec, signatoryName: str(120), issuedBy: num, issuedAt: T.DATE,
+  revokedBy: num, revokedAt: T.DATE, revokeReason: str(500),
+});
+
 const link = (parent, child, foreignKey, as, many) => {
   child.belongsTo(parent, { foreignKey, as });
   if (many) parent.hasMany(child, { foreignKey, as: many });
@@ -173,6 +185,10 @@ link(Submission, Evaluation, 'submissionId', 'submission', 'evaluations');
 link(User, Evaluation, 'reviewerId', 'reviewer');
 link(Evaluation, EvaluationScore, 'evaluationId', 'evaluation', 'scores');
 Feedback.belongsTo(Evaluation, { foreignKey: 'evaluationId', as: 'evaluation' });
+link(User, WeeklyReport, 'userId', 'user');
+link(Program, WeeklyReport, 'programId', 'program');
+link(User, Certificate, 'userId', 'user');
+link(User, Certificate, 'issuedBy', 'issuer');
 Evaluation.hasOne(Feedback, { foreignKey: 'evaluationId', as: 'feedback' });
 
 export { sequelize };

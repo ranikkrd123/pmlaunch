@@ -5,20 +5,24 @@ import { env } from '../config/env.js';
 import { adminOnly, authenticate, validate } from '../middleware/index.js';
 import { ActivityLog, Evaluation, Resource, Submission, Task, User, sequelize } from '../models/index.js';
 import { adminDashboard, presentLog, studentAnalytics } from '../services/analytics.js';
+import * as assessment from '../services/assessment.js';
 import * as assignments from '../services/assignments.js';
 import { audit } from '../services/audit.js';
+import * as certificates from '../services/certificates.js';
 import * as content from '../services/content.js';
 import { amend, evaluate, startReview } from '../services/evaluations.js';
 import * as programs from '../services/programs.js';
 import { buildReport, toCsv, toPdf } from '../services/reports.js';
 import { getSettings, saveSettings } from '../services/settings.js';
-import { getSubmission, listSubmissions } from '../services/submissionViews.js';
+import { getSubmission, listSubmissions, reviewSummary, submissionLog } from '../services/submissionViews.js';
 import { safeName } from '../services/uploads.js';
 import * as users from '../services/users.js';
+import { getWeeklyReport, listWeeklyReports } from '../services/weeklyReports.js';
 import { DOCUMENT_FORMATS, VIDEO_FORMATS, extensionOf, probeDocument } from '../storage/probe.js';
 import { storage } from '../storage/index.js';
 import { dayEnd, dayStart } from '../utils/dates.js';
 import { invalid, notFound } from '../utils/errors.js';
+import { sendCertificate, sendWeeklyReport } from './downloads.js';
 import { emailRoutes } from './email.js';
 import * as s from './schemas.js';
 
@@ -133,6 +137,8 @@ r.get('/submissions/:id', byId, async (req, res) => res.json(await getSubmission
 r.post('/submissions/:id/start-review', byId, async (req, res) => { await startReview(req.ids.id, req.ctx); res.json(await getSubmission(req.ids.id)); });
 update('/submissions/:id/evaluation', s.evaluationBody, async (id, b, c) => { await evaluate(id, b, c); return getSubmission(id); });
 r.post('/submissions/:id/evaluation/amend', validate({ params: s.idParam, body: s.amendBody }), async (req, res) => { await amend(req.ids.id, req.body, req.ctx); res.json(await getSubmission(req.ids.id)); });
+list('/review-summary', s.submissionQuery, reviewSummary);
+r.get('/submissions/:id/log', byId, async (req, res) => res.json(await submissionLog(req.ids.id)));
 list('/evaluations', s.evaluationQuery, async ({ userId, decision, page, pageSize }) => {
   const { rows, count } = await Evaluation.findAndCountAll({
     where: { isCurrent: true, ...(decision && { decision }) },
@@ -161,6 +167,28 @@ r.get('/reports', validate({ query: s.reportQuery }), async (req, res) => {
   if (format === 'csv') return res.type('text/csv; charset=utf-8').send(toCsv(report));
   return toPdf(report, res.type('application/pdf'));
 });
+
+list('/weekly-reports', s.reportListQuery, listWeeklyReports);
+r.get('/weekly-reports/:id', validate({ params: s.idParam, query: s.formatQuery }), async (req, res) => {
+  const report = await getWeeklyReport(req.ids.id);
+  if (req.filters.format !== 'json') await audit(req.ctx, 'report.exported', 'weekly_report', report.id, { format: req.filters.format });
+  await sendWeeklyReport(res, report, req.filters.format);
+});
+
+// Final assessment and certificates
+r.get('/programs/:id/assessment', byId, async (req, res) => res.json(await assessment.assessmentOverview(req.ids.id)));
+r.post('/programs/:id/assessment', byId, async (req, res) => {
+  await assessment.createAssessment(req.ids.id, req.ctx);
+  await assessment.openAssessments({ programId: req.ids.id });
+  res.status(201).json(await assessment.assessmentOverview(req.ids.id));
+});
+update('/programs/:id/completion-rules', s.rulesBody, async (id, b, c) => { await assessment.saveRules(id, b, c); await assessment.openAssessments({ programId: id }); return assessment.assessmentOverview(id); });
+update('/assessment-parts/:id', s.partBody, assessment.updatePart);
+r.get(`${plan}/completion`, validate({ params: planIds }), async (req, res) => res.json(await assessment.presentCompletion(req.ids.id, req.ids.programId)));
+list('/certificates', s.reportListQuery, certificates.listCertificates);
+create('/certificates', s.certificateBody, certificates.issueCertificate);
+r.post('/certificates/:id/revoke', validate({ params: s.idParam, body: s.revokeBody }), async (req, res) => res.json(await certificates.revokeCertificate(req.ids.id, req.body, req.ctx)));
+r.get('/certificates/:id/pdf', byId, async (req, res) => sendCertificate(res, await certificates.findCertificate(req.ids.id)));
 
 // Settings and logs
 const settingsView = async () => ({ ...(await getSettings()), limits: { maxVideoMb: env.MAX_VIDEO_MB, maxDocumentMb: env.MAX_DOCUMENT_MB, videoFormats: Object.keys(VIDEO_FORMATS) }, storage: env.STORAGE_DRIVER, timezone: env.APP_TIMEZONE });
