@@ -30,7 +30,15 @@ export const ActivityLog = define('ActivityLog', 'activity_logs', {
 
 export const Notification = define('Notification', 'notifications', {
   userId: num, type: str(40), title: str(200), body: str(500), link: str(), dedupeKey: str(120), readAt: T.DATE,
+  pushDue: { type: T.BOOLEAN, defaultValue: false },
 });
+export const PushKey = define('PushKey', 'push_keys', { id: { type: num, primaryKey: true }, publicKey: str(120), privateKey: str(60) }, { updatedAt: false });
+export const PushSubscription = define('PushSubscription', 'push_subscriptions', {
+  userId: num, sessionId: T.UUID, endpointHash: str(64), endpoint: str(1000), p256dh: str(100), auth: str(40),
+});
+export const PushDelivery = define('PushDelivery', 'push_deliveries', {
+  notificationId: { type: num, primaryKey: true }, subscriptionId: { type: num, primaryKey: true }, attempts: num, nextAttemptAt: T.DATE,
+}, { timestamps: false });
 
 export const EmailMessage = define('EmailMessage', 'email_messages', {
   idempotencyKey: str(190), notificationType: str(40), recipient: str(190), recipientUserId: num, subject: str(),
@@ -135,6 +143,10 @@ const link = (parent, child, foreignKey, as, many) => {
 };
 link(Role, User, 'roleId', 'role', 'users');
 link(User, AuthSession, 'userId', 'user', 'sessions');
+link(User, PushSubscription, 'userId', 'user');
+link(AuthSession, PushSubscription, 'sessionId', 'session');
+link(Notification, PushDelivery, 'notificationId', 'notification');
+link(PushSubscription, PushDelivery, 'subscriptionId', 'subscription');
 link(User, ActivityLog, 'userId', 'user');
 link(User, EmailMessage, 'recipientUserId', 'user');
 link(Program, Phase, 'programId', 'program', 'phases');

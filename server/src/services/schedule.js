@@ -1,3 +1,4 @@
+import { DateTime } from 'luxon';
 import { Op } from 'sequelize';
 import { Assignment, AssignmentUser, Day, Enrollment, Program, Task, User, sequelize } from '../models/index.js';
 import { computeDueAt, scheduler, zone } from '../utils/dates.js';
@@ -121,12 +122,22 @@ export async function withoutPaused(rows, transaction) {
   return rows.filter((r) => !keys.has(`${r.userId}:${r.task.day.programId}`));
 }
 
+const day = (r) => `Day ${r.task.day.dayNumber}: ${r.task.title}`;
+const until = (d) => DateTime.fromJSDate(d, { zone }).toFormat('d LLL, h:mm a');
+
 /** Sends one message per task, or a single summary when many change at once. */
 async function announce(rows, key, single, summary, send) {
   for (const list of byUser(rows).values()) {
     if (list.length > 3) await send(list[0].userId, { ...summary(list), dedupeKey: `${key}:bulk:${list[0].id}` });
     else for (const r of list) await send(r.userId, { ...single(r), dedupeKey: `${key}:${r.id}:${+(r.dueAt ?? 0)}` });
   }
+}
+
+/** A student who heard about the task only recently is not reminded in the same breath, but in the last hour before the deadline. */
+function reminderIsDue(r, now, reminderHours) {
+  const told = Math.max(+r.availableAt, +(r.unlockNotifiedAt ?? now));
+  const hours = (n) => +r.dueAt - n * 3600_000;
+  return told <= hours(reminderHours) || (+now >= hours(1) && told <= hours(2));
 }
 
 /** Runs every minute: unlock notices, deadline reminders, overdue marking. */
@@ -137,24 +148,24 @@ export async function tick(now = new Date()) {
     const unlocked = await AssignmentUser.findAll({ where: { unlockNotifiedAt: null, onHold: false, availableAt: { [Op.lte]: now } }, include: [withTask, activeUser], transaction });
     if (!unlocked.length) return;
     await announce(unlocked, 'assigned',
-      (r) => ({ type: 'task_assigned', title: 'New task assigned', body: r.task.title, link: `/my-tasks/${r.id}` }),
-      (l) => ({ type: 'task_assigned', title: `${l.length} new tasks assigned`, body: 'Open your task list to see them.', link: '/my-tasks' }),
+      (r) => ({ type: 'task_assigned', title: 'New daily task available', body: day(r), link: `/my-tasks/${r.id}` }),
+      (l) => ({ type: 'task_assigned', title: `${l.length} new tasks available`, body: 'Open your task list to see them.', link: '/my-tasks' }),
       (u, m) => notify(u, m, transaction));
     await AssignmentUser.update({ unlockNotifiedAt: now }, { where: { id: unlocked.map((r) => r.id) }, transaction });
   });
 
   await sequelize.transaction(async (transaction) => {
-    const due = await withoutPaused(await AssignmentUser.findAll({
+    const due = (await withoutPaused(await AssignmentUser.findAll({
       where: {
         status: ['assigned', 'in_progress', 'revision_required'], dueRemindedAt: null, onHold: false, availableAt: { [Op.lte]: now },
         dueAt: { [Op.gt]: now, [Op.lte]: new Date(+now + reminderHours * 3600_000) },
       },
       include: [withTask, activeUser], transaction,
-    }), transaction);
+    }), transaction)).filter((r) => reminderIsDue(r, now, reminderHours));
     if (!due.length) return;
     await announce(due, 'due',
-      (r) => ({ type: 'deadline', title: 'Deadline approaching', body: r.task.title, link: `/my-tasks/${r.id}` }),
-      (l) => ({ type: 'deadline', title: `${l.length} deadlines approaching`, link: '/my-tasks' }),
+      (r) => ({ type: 'deadline', title: 'Reminder: task pending', body: `${day(r)}. Send it before ${until(r.dueAt)}.`, link: `/my-tasks/${r.id}` }),
+      (l) => ({ type: 'deadline', title: `Reminder: ${l.length} tasks pending`, body: 'Their deadlines are close.', link: '/my-tasks' }),
       (u, m) => notify(u, m, transaction));
     await AssignmentUser.update({ dueRemindedAt: now }, { where: { id: due.map((r) => r.id) }, transaction });
   });
@@ -171,6 +182,10 @@ export async function tick(now = new Date()) {
       (r) => ({ type: 'overdue', title: 'Assignment overdue', body: `${r.user.fullName}: ${r.task.title}`, link: `/admin/assignments?userId=${r.userId}&status=overdue` }),
       (l) => ({ type: 'overdue', title: `${l.length} assignments overdue`, body: l[0].user.fullName, link: `/admin/assignments?userId=${l[0].userId}&status=overdue` }),
       (_, m) => notifyAdmins(m, transaction));
+    await announce(late, 'pending',
+      (r) => ({ type: 'task_pending', title: 'Task pending: the deadline has passed', body: `${day(r)}. You can still send it.`, link: `/my-tasks/${r.id}` }),
+      (l) => ({ type: 'task_pending', title: `${l.length} tasks are pending`, body: 'Their deadlines have passed. You can still send them.', link: '/my-tasks' }),
+      (u, m) => notify(u, m, transaction));
     await tasksOverdue(late, transaction);
   });
 }

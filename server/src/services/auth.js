@@ -6,6 +6,7 @@ import { env } from '../config/env.js';
 import { AuthSession, Role, User, sequelize } from '../models/index.js';
 import { audit } from './audit.js';
 import { passwordChanged, revokeTokens } from './passwordTokens.js';
+import { forgetSession } from './push.js';
 import { unauthorized } from '../utils/errors.js';
 
 const REUSE_GRACE_MS = 20_000;
@@ -70,6 +71,7 @@ export async function logout(token, ctx) {
   const session = await AuthSession.findByPk(String(token || '').split('.')[0]);
   if (!session || session.revokedAt || ![session.tokenHash, session.previousTokenHash].includes(sha(token))) return;
   await session.update({ revokedAt: new Date() });
+  await forgetSession(session.id); // the next person on this phone must not get these notices
   await audit({ ...ctx, userId: session.userId }, 'auth.logout', 'user', session.userId);
 }
 

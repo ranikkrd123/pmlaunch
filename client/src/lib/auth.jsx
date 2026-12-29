@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { dropPush } from './push.js';
 import { api, errorInfo, refreshSession, setAccessToken, setSessionEndHandler } from './api.js';
 
 const AuthContext = createContext(null);
@@ -32,7 +33,7 @@ export function AuthProvider({ children }) {
   const value = useMemo(() => ({
     ...state, restore,
     login: async (body) => accept((await api.post('/auth/login', body, { skipRefresh: true })).data),
-    logout: async () => { await api.post('/auth/logout').catch(() => {}); clear(); },
+    logout: async () => { await Promise.all([api.post('/auth/logout').catch(() => {}), Promise.race([dropPush(), new Promise((r) => { setTimeout(r, 3000); })])]); clear(); },
     setUser: (user) => setState((s) => ({ ...s, user })),
     setPlatformName: (platformName) => setState((s) => ({ ...s, platformName })),
   }), [state, accept, clear, restore]);
