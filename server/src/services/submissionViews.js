@@ -27,7 +27,8 @@ export async function listSubmissions({ userId, taskId, status, evaluated, view,
   const { rows, count } = await Submission.findAndCountAll({
     where: { ...(view && { [Op.and]: NEWEST }), status: VIEWS[view] ?? (status || (evaluated ? ['revision_required', 'approved'] : { [Op.ne]: 'draft' })), ...(userId && { userId }), ...(taskId && { taskId }), ...((from || to) && { submittedAt }) },
     include: [taskTree({ kind: 'all', ...content }), { model: User, as: 'user', required: true, paranoid: false }, { model: Evaluation, as: 'evaluations', where: { isCurrent: true, status: 'final' }, required: false }],
-    distinct: true, order: view === 'pending' ? [['submittedAt', 'ASC'], ['id', 'ASC']] : [['submittedAt', 'DESC'], ['id', 'DESC']], // the longest wait comes first limit: pageSize, offset: (page - 1) * pageSize,
+    distinct: true, order: view === 'pending' ? [['submittedAt', 'ASC'], ['id', 'ASC']] : [['submittedAt', 'DESC'], ['id', 'DESC']], // the longest wait comes first
+    limit: pageSize, offset: (page - 1) * pageSize,
   });
   const videos = new Set((await SubmissionFile.findAll({ where: { submissionId: rows.map((s) => s.id), kind: 'video' }, attributes: ['submissionId'] })).map((f) => f.submissionId));
   return {

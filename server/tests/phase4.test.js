@@ -191,6 +191,8 @@ test('review page: tabs, filters, versions and an unchangeable history', async (
   const one = await send(s, r1); const two = await send(s, r2);
   const view = async (v, extra = '') => ok(await admin.get(`/admin/submissions?${f}&view=${v}${extra}`)).items.map((x) => x.id);
   expect(await view('pending')).toEqual([one, two]); // the longest wait first
+  expect(await view('pending', '&pageSize=1')).toEqual([one]);
+  expect(await view('pending', '&pageSize=1&page=2')).toEqual([two]);
   ok(await review(one, 40, 'revision_required')); ok(await review(two, 90));
   expect(await view('revision')).toEqual([one]);
   const newer = await send(s, r1);
