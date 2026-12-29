@@ -1,4 +1,4 @@
-import { Component, Suspense, useEffect, useState } from 'react';
+import { Component, Suspense, useCallback, useEffect, useState } from 'react';
 import { Dropdown, Offcanvas } from 'react-bootstrap';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api.js';
@@ -7,6 +7,7 @@ import { relative } from '../lib/format.js';
 import { install, useInstall } from '../lib/pwa.js';
 import { useFetch } from '../lib/hooks.js';
 import { Celebrations } from './play.jsx';
+import { PushBanner, usePushEvents } from './push.jsx';
 import { Avatar, ErrorState, Icon, Loading } from './ui.jsx';
 
 const ADMIN = [
@@ -30,12 +31,12 @@ class ErrorBoundary extends Component {
   render() { return this.state.failed ? <ErrorState error={{ message: 'This page could not be shown.' }} onRetry={() => window.location.reload()} /> : this.props.children; }
 }
 
-function Bell({ base }) {
+function Bell({ base, notices }) {
   const q = useFetch('/notifications', { pageSize: 6 });
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { reload } = q;
-  useEffect(() => { reload(); }, [pathname, reload]);
+  useEffect(() => { reload(); }, [pathname, notices, reload]);
   useEffect(() => { const t = setInterval(() => document.visibilityState === 'visible' && reload(), 60_000); return () => clearInterval(t); }, [reload]);
   const unread = q.data?.unread ?? 0;
   const open = async (n) => { if (!n.readAt) await api.post(`/notifications/${n.id}/read`).catch(() => {}); reload(); if (n.link) navigate(n.link); };
@@ -56,6 +57,8 @@ export default function Layout({ admin }) {
   const { user, logout, platformName } = useAuth();
   const [open, setOpen] = useState(false);
   const { mode } = useInstall();
+  const [notices, setNotices] = useState(0);
+  usePushEvents(user.id, useCallback(() => setNotices((n) => n + 1), []));
   const { pathname } = useLocation();
   useEffect(() => { setOpen(false); window.scrollTo(0, 0); }, [pathname]);
   const nav = (
@@ -77,14 +80,14 @@ export default function Layout({ admin }) {
           <button type="button" className="icon-btn d-lg-none" onClick={() => setOpen(true)} aria-label="Open menu"><Icon name="list" /></button>
           <img src="/favicon.svg" alt="" width="34" height="34" className="d-lg-none flex-shrink-0" /><span className="d-lg-none fw-semibold text-truncate">{platformName}</span>
           <div className="ms-auto d-flex align-items-center gap-2">
-            <Bell base={admin ? '/admin' : ''} />
+            <Bell base={admin ? '/admin' : ''} notices={notices} />
             <Dropdown align="end">
               <Dropdown.Toggle as="button" className="user-btn no-caret" aria-label="Account menu"><Avatar user={user} /><span className="d-none d-sm-inline">{user.fullName}</span><Icon name="chevron-down" className="small" /></Dropdown.Toggle>
               <Dropdown.Menu><Dropdown.Item as={Link} to={admin ? '/admin/profile' : '/profile'}>Profile and password</Dropdown.Item>{mode === 'prompt' && <Dropdown.Item as="button" onClick={install}>Install the app</Dropdown.Item>}<Dropdown.Divider /><Dropdown.Item as="button" onClick={logout}>Sign out</Dropdown.Item></Dropdown.Menu>
             </Dropdown>
           </div>
         </div>
-        <main id="main" className="content"><ErrorBoundary key={pathname}><Suspense fallback={<Loading />}><Outlet /></Suspense></ErrorBoundary></main>
+        <main id="main" className="content">{pathname.endsWith('/dashboard') && <PushBanner admin={admin} />}<ErrorBoundary key={pathname}><Suspense fallback={<Loading />}><Outlet /></Suspense></ErrorBoundary></main>
       </div>
       {!admin && <Celebrations />}
       <nav className="bottom-nav d-lg-none" aria-label="Quick links">{QUICK[admin ? 'admin' : 'student'].map(([to, icon, label]) => <NavLink key={to} to={to}><span className="pill"><Icon name={icon} /><Icon name={`${icon}-fill`} /></span>{label}</NavLink>)}</nav>

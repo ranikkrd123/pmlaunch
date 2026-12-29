@@ -5,6 +5,7 @@ import { env } from '../../config/env.js';
 import { AssignmentUser, Day, EmailMessage, Enrollment, JobRun, Program, Resource, Submission, SubmissionFile, Task, User } from '../../models/index.js';
 import { localDate, zone } from '../../utils/dates.js';
 import { progressOf } from '../programs.js';
+import { processPush } from '../push.js';
 import { tick, withoutPaused } from '../schedule.js';
 import { planRows, scoresOf } from './events.js';
 import { withLock } from './lock.js';
@@ -133,9 +134,9 @@ async function health() {
 }
 
 // ---- running ----
-const andSend = async (queued) => ({ queued, delivery: await processQueue() });
+const andSend = async (queued) => ({ queued, push: await processPush(), delivery: await processQueue() });
 export const JOBS = {
-  'email-queue': { label: 'Send waiting emails', run: () => processQueue() },
+  'email-queue': { label: 'Send waiting emails and phone notifications', run: async () => { const push = await processPush(); return { ...await processQueue(), push }; } },
   // tick() marks overdue work and writes the in-app notices; on hosts that stop an idle app, cron is what keeps it going.
   'daily-tasks': { label: 'Announce new tasks', run: async () => { await tick(); return andSend(await queueDailyTasks()); } },
   'deadline-reminders': { label: 'Deadline reminders', run: async () => { await tick(); return andSend(await queueReminders()); } },

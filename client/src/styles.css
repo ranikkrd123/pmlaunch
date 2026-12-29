@@ -234,3 +234,4 @@ a.list-row:hover { background: #f8faf8; }
 .secret { position: relative; } .secret .form-control { padding-right: 3rem; background-image: none; }
 .secret button { position: absolute; inset: 0 0 0 auto; width: 2.75rem; display: grid; place-items: center; border: 0; background: none; color: var(--muted); font-size: 1.1rem; border-radius: 0.5rem; } .secret button:hover { color: var(--ink); } .secret button:focus-visible { outline: 2px solid var(--brand); outline-offset: -4px; }
 .secret input::-ms-reveal, .secret input::-ms-clear { display: none; } /* Edge has its own icon */
+.text-accent { color: var(--accent); }

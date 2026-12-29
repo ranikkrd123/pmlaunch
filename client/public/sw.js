@@ -36,3 +36,27 @@ self.addEventListener('fetch', (e) => {
   else if (url.pathname.startsWith('/assets/')) e.respondWith(asset(e.request)); // names change with the content
   else if (SHELL.includes(url.pathname)) e.respondWith(fetch(e.request).catch(async () => (await caches.match(e.request)) ?? Response.error()));
 });
+
+// ---- notifications on the device, also while the app is closed ----
+self.addEventListener('push', (e) => {
+  let n = {};
+  try { n = e.data.json(); } catch { /* still show something: browsers require it */ }
+  e.waitUntil(Promise.all([
+    self.registration.showNotification(n.title ?? 'New message', { body: n.body ?? '', icon: '/icons/icon-192.png', badge: '/icons/badge-96.png', tag: n.tag, data: { id: n.id, link: n.link } }),
+    self.clients.matchAll({ type: 'window' }).then((open) => open.forEach((c) => c.postMessage({ type: 'notice' }))), // the bell counts at once
+  ]));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const { id, link } = e.notification.data ?? {};
+  const url = new URL(link ?? '/', self.location.origin);
+  if (url.origin !== self.location.origin) return;
+  if (id) url.hash = `n=${id}`; // the page marks it as read
+  const path = url.pathname + url.search + url.hash;
+  e.waitUntil((async () => {
+    const [open] = await self.clients.matchAll({ type: 'window' });
+    if (!open) return self.clients.openWindow(path);
+    open.postMessage({ type: 'open', path });
+    return open.focus();
+  })());
+});

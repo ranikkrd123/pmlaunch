@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ChartCard } from '../../components/charts.jsx';
 import { ASSIGNMENT_STATUS, AdminFilters } from '../../components/filters.jsx';
+import { InstallCard } from '../../components/play.jsx';
 import { Async, Card, Empty, GoalCard, Icon, PageHeader, Stat, Status } from '../../components/ui.jsx';
 import { dateTime, relative, shortDate } from '../../lib/format.js';
 import { useFetch, useFilters } from '../../lib/hooks.js';
@@ -19,6 +20,7 @@ export default function Dashboard() {
       <AdminFilters show={['user', 'program', 'phase', 'day', 'status', 'dates']} statuses={ASSIGNMENT_STATUS} {...{ filters, setFilter, clear }} />
       <Async q={q}>{({ stats: s, ...d }) => (
         <div className="stack dash">
+          <InstallCard />
           <GoalCard title="Today's reviews" icon="camera-video" action={d.pendingReviews.length > 0 && <Link className="btn btn-primary" to={`/admin/submissions/${d.pendingReviews[0].id}/review`}>Review next<Icon name="arrow-right" className="ms-2" /></Link>}>
             <p>{s.videosAwaitingReview ? `${s.videosAwaitingReview} ${s.videosAwaitingReview === 1 ? 'video is' : 'videos are'} waiting for your review.` : 'No video is waiting for your review.'}{s.overdue > 0 && ` ${s.overdue} ${s.overdue === 1 ? 'task is' : 'tasks are'} overdue.`}</p>
           </GoalCard>

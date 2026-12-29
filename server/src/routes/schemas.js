@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { REPORT_TYPES } from '../services/reports.js';
 import { TYPES as EMAIL_TYPES } from '../services/email/templates.js';
+import { isPushService } from '../services/push.js';
 import { VIDEO_FORMATS } from '../storage/probe.js';
 
 const emptyTo = (value) => (schema) => z.preprocess((v) => (v === '' || v === undefined ? value : v), schema);
@@ -24,6 +25,11 @@ export const params = (...names) => z.object(Object.fromEntries(names.map((n) =>
 export const loginBody = z.object({ email, password: z.string().min(1, 'Password is required').max(200) });
 export const changePasswordBody = z.object({ currentPassword: z.string().min(1, 'Enter your current password'), newPassword: password });
 export const profileBody = z.object({ fullName: text(120, 'Name'), phone });
+
+const endpoint = z.string().max(1000).refine(isPushService, 'This browser uses an unknown push service');
+const encoded = (bytes) => z.string().max(100).regex(/^[\w-]+=*$/).refine((v) => Buffer.from(v, 'base64url').length === bytes, 'Not a valid key');
+export const pushDeviceBody = z.object({ endpoint });
+export const pushSubscribeBody = z.object({ endpoint, keys: z.object({ p256dh: encoded(65), auth: encoded(16) }) });
 
 const paging = { page: optional(count(1, 100000).default(1)), pageSize: optional(count(1, 100).default(20)) };
 const contentFilters = { programId: optional(id.optional()), phaseId: optional(id.optional()), dayId: optional(id.optional()) };

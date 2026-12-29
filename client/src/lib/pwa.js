@@ -3,9 +3,9 @@ import { useSyncExternalStore } from 'react';
 export const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 const KEY = 'install-hidden';
-const standalone = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
+export const standalone = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
 const hidden = () => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } };
-const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+export const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let event = null;
 // mode: 'prompt' = the browser can install now, 'ios' = by hand through the Share menu, null = installed or not possible
 let state = { mode: isIos && !standalone() ? 'ios' : null, dismissed: hidden() };

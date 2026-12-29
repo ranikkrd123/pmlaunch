@@ -103,7 +103,7 @@ export const submitTask = (userId, id, input, ctx) => sequelize.transaction(asyn
     body: `${student.fullName}: ${task.title}`, link: `/admin/submissions/${draft.id}/review`, dedupeKey: `submitted:${draft.id}`,
   }, transaction);
   await notify(userId, {
-    type: 'submission_received', title: 'Submission received', body: task.title, link: `/my-submissions/${draft.id}`, dedupeKey: `received:${draft.id}`,
+    type: 'submission_received', title: 'Submission received', body: `${task.title}. Your trainer will review it.`, link: `/my-submissions/${draft.id}`, dedupeKey: `received:${draft.id}`,
   }, transaction);
   await taskSubmitted({ submission: draft, task, student }, transaction);
   await audit(ctx, again ? 'submission.resubmitted' : 'submission.submitted', 'submission', draft.id, { taskId: task.id, submissionNumber: draft.submissionNumber, isLate }, transaction);

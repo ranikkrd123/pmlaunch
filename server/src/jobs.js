@@ -9,6 +9,7 @@ export async function main(work) {
     const pending = await migrator.pending();
     if (pending.length) throw new Error(`The database is not up to date (${pending.map((m) => m.name).join(', ')}). Start the app once, or run: npm run db:migrate`);
     (await import('./services/email/queue.js')).disableKick();
+    (await import('./services/push.js')).disablePushKick();
     const result = await work({ jobs: await import('./services/email/jobs.js'), env });
     console.log(`${new Date().toISOString()} ${JSON.stringify(result)} ${Date.now() - started} ms`);
     if (result?.status === 'failed') process.exitCode = 1;
