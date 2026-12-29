@@ -1,6 +1,6 @@
 // Keeps the app's own files on the device, so it starts fast and shows a friendly screen without internet.
 // Requests to /api (lessons, answers, videos, sign-in) are never handled or stored here.
-const CACHE = 'training-app-v1';
+const CACHE = 'training-app-v2';
 const SHELL = ['/', '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png'];
 
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });

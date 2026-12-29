@@ -18,10 +18,10 @@ const STUDENT = [
   [null, [['/dashboard', 'grid-1x2', 'Dashboard'], ['/my-tasks', 'list-task', 'My tasks'], ['/my-programs', 'mortarboard', 'My programs']]],
   ['My work', [['/my-submissions', 'camera-video', 'Submissions'], ['/my-results', 'award', 'Results'], ['/my-progress', 'graph-up', 'Progress']]],
 ];
-// The floating bar on phones: the pages used most.
+// The bar at the bottom of phones: the pages used most. The icon is filled on the open page.
 const QUICK = {
-  admin: [['/admin/dashboard', 'house-door-fill', 'Home'], ['/admin/submissions', 'camera-video-fill', 'Review'], ['/admin/users', 'people-fill', 'Users'], ['/admin/programs', 'mortarboard-fill', 'Programs']],
-  student: [['/dashboard', 'house-door-fill', 'Home'], ['/my-tasks', 'list-task', 'Tasks'], ['/my-programs', 'calendar3', 'Program'], ['/my-submissions', 'camera-video-fill', 'Videos']],
+  admin: [['/admin/dashboard', 'house-door', 'Home'], ['/admin/submissions', 'camera-video', 'Review'], ['/admin/users', 'people', 'Users'], ['/admin/programs', 'mortarboard', 'Programs']],
+  student: [['/dashboard', 'house-door', 'Home'], ['/my-tasks', 'clipboard-check', 'Tasks'], ['/my-programs', 'mortarboard', 'Program'], ['/my-submissions', 'camera-video', 'Videos']],
 };
 
 class ErrorBoundary extends Component {
@@ -66,7 +66,7 @@ export default function Layout({ admin }) {
       ))}
     </nav>
   );
-  const brand = <Link to={admin ? '/admin/dashboard' : '/dashboard'} className="brand"><img src="/favicon.svg" alt="" width="26" height="26" />{platformName}</Link>;
+  const brand = <Link to={admin ? '/admin/dashboard' : '/dashboard'} className="brand"><img src="/favicon.svg" alt="" width="38" height="38" />{platformName}</Link>;
   return (
     <div className="app">
       <a className="visually-hidden-focusable skip" href="#main">Skip to content</a>
@@ -75,7 +75,7 @@ export default function Layout({ admin }) {
       <div className="main-col">
         <div className="topbar">
           <button type="button" className="icon-btn d-lg-none" onClick={() => setOpen(true)} aria-label="Open menu"><Icon name="list" /></button>
-          <span className="d-lg-none fw-semibold text-truncate">{platformName}</span>
+          <img src="/favicon.svg" alt="" width="34" height="34" className="d-lg-none flex-shrink-0" /><span className="d-lg-none fw-semibold text-truncate">{platformName}</span>
           <div className="ms-auto d-flex align-items-center gap-2">
             <Bell base={admin ? '/admin' : ''} />
             <Dropdown align="end">
@@ -87,7 +87,7 @@ export default function Layout({ admin }) {
         <main id="main" className="content"><ErrorBoundary key={pathname}><Suspense fallback={<Loading />}><Outlet /></Suspense></ErrorBoundary></main>
       </div>
       {!admin && <Celebrations />}
-      <nav className="bottom-nav d-lg-none" aria-label="Quick links">{QUICK[admin ? 'admin' : 'student'].map(([to, icon, label]) => <NavLink key={to} to={to}><Icon name={icon} /><span>{label}</span></NavLink>)}</nav>
+      <nav className="bottom-nav d-lg-none" aria-label="Quick links">{QUICK[admin ? 'admin' : 'student'].map(([to, icon, label]) => <NavLink key={to} to={to}><span className="pill"><Icon name={icon} /><Icon name={`${icon}-fill`} /></span>{label}</NavLink>)}</nav>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import request from 'supertest';
 import { ActivityLog, AssignmentUser, AuthSession, EmailMessage, JobRun, PasswordToken, User } from '../src/models/index.js';
 import { queueDailyTasks, queueReminders, queueWeeklyReports, reportBackup, checkStorage, runJob, checkSmtp } from '../src/services/email/jobs.js';
 import { MAX_ATTEMPTS, processQueue, queueEmail } from '../src/services/email/queue.js';
+import { LOGO } from '../src/services/email/layout.js';
 import { TYPES, preview } from '../src/services/email/templates.js';
 import { setTransport } from '../src/services/email/transport.js';
 import { tick } from '../src/services/schedule.js';
@@ -421,6 +422,9 @@ test('the admin pages show delivery without connection details; students have no
   expect(ok(await admin.post('/admin/email/test', { to: target.email })).status).toBe('SENT');
   expect(ok(await admin.post('/admin/email/check')).ok).toBe(true);
   expect((await admin.get('/admin/email/types/nope/preview')).status).toBe(404);
+  const shown = ok(await admin.get('/admin/email/types/welcome/preview')).html; // a browser cannot show parts of a message
+  expect(shown).toContain('src="data:image/png;base64,');
+  expect(shown).not.toContain('cid:');
   expect((await admin.post('/admin/email/jobs/constructor/run')).status).toBe(404);
 });
 test('storage and backup problems reach the administrator', async () => {
@@ -474,4 +478,16 @@ test('a real SMTP conversation: accepted, rejected and wrong password', async ()
   expect(check.message).not.toContain('secret-pass');
   setTransport(stub);
   await new Promise((done) => { server.close(done); });
+});
+
+test('the logo is embedded in every message', async () => {
+  const built = await nodemailer.createTransport({ streamTransport: true, buffer: true, disableFileAccess: true }).sendMail({ from: 'a@pmlaunch-tests.in', to: 'b@pmlaunch-tests.in', ...preview('welcome'), attachments: [LOGO] });
+  const raw = built.message.toString();
+  expect(raw).toContain('multipart/related');
+  expect(raw).toMatch(/Content-ID: <logo@pmlaunch>/i);
+  for (const type of Object.keys(TYPES)) expect(preview(type).html).toContain(`src="cid:${LOGO.cid}"`);
+  await newStudent();
+  await send();
+  expect(outbox.length).toBeGreaterThan(0);
+  for (const m of outbox) expect(m.attachments).toEqual([LOGO]); // nothing else is ever attached
 });

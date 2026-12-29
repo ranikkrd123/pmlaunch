@@ -111,12 +111,22 @@ export function Pager({ data, onPage }) {
 export function Field({ label, error, hint, as = 'input', children, className = 'mb-3', options, ...props }) {
   const id = useId();
   const Tag = options ? 'select' : as;
+  const secret = props.type === 'password';
+  const [visible, setVisible] = useState(false);
+  const control = (
+    <Tag id={id} className={`${options ? 'form-select' : 'form-control'} ${error ? 'is-invalid' : ''}`} aria-invalid={Boolean(error)} aria-describedby={error || hint ? `${id}-help` : undefined} {...props} {...(secret && visible && { type: 'text', autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false })}>
+      {options ? options.map((o) => <option key={o.value} value={o.value} disabled={o.disabled}>{o.label}</option>) : children}
+    </Tag>
+  );
   return (
     <div className={className}>
       <label className="form-label" htmlFor={id}>{label}{props.required && <span className="text-danger" aria-hidden="true"> *</span>}</label>
-      <Tag id={id} className={`${options ? 'form-select' : 'form-control'} ${error ? 'is-invalid' : ''}`} aria-invalid={Boolean(error)} aria-describedby={error || hint ? `${id}-help` : undefined} {...props}>
-        {options ? options.map((o) => <option key={o.value} value={o.value} disabled={o.disabled}>{o.label}</option>) : children}
-      </Tag>
+      {secret ? (
+        <div className="secret">{control}
+          {/* mousedown is stopped so that the field keeps the cursor */}
+          <button type="button" aria-label={visible ? 'Hide typed text' : 'Show typed text'} title={visible ? 'Hide' : 'Show'} aria-controls={id} disabled={props.disabled} onMouseDown={(e) => e.preventDefault()} onClick={() => setVisible(!visible)}><Icon name={visible ? 'eye-slash' : 'eye'} /></button>
+        </div>
+      ) : control}
       {(error || hint) && <div id={`${id}-help`} className={error ? 'invalid-feedback d-block' : 'form-text'}>{error || hint}</div>}
     </div>
   );

@@ -7,6 +7,7 @@ import { audit } from '../services/audit.js';
 import { JOBS, checkSmtp, runJob } from '../services/email/jobs.js';
 import { MAX_ATTEMPTS, deliverNow, queueEmail, retryMessages } from '../services/email/queue.js';
 import { getEmailSettings, getState, saveEmailSettings } from '../services/email/settings.js';
+import { withLogoData } from '../services/email/layout.js';
 import { TYPES, preview } from '../services/email/templates.js';
 import { hasTransport, sender } from '../services/email/transport.js';
 import { dayEnd, dayStart } from '../utils/dates.js';
@@ -82,7 +83,8 @@ r.get('/types', async (_req, res) => {
 });
 r.get('/types/:type/preview', async (req, res) => {
   if (!Object.hasOwn(TYPES, req.params.type)) throw notFound('Email type');
-  res.json(preview(req.params.type));
+  const mail = preview(req.params.type);
+  res.json({ ...mail, html: withLogoData(mail.html) });
 });
 r.get('/settings', async (_req, res) => res.json(await getEmailSettings()));
 r.put('/settings', validate({ body: s.emailSettingsBody }), async (req, res) => {

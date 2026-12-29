@@ -1,5 +1,12 @@
 // One description of a message becomes both the HTML and the plain-text version, so they can never say different things.
 // HTML uses tables and inline styles because many mail programs ignore anything newer.
+import { readFileSync } from 'node:fs';
+
+/** The logo travels inside the message, so it shows without loading anything from the internet. */
+export const LOGO = { filename: 'logo.png', cid: 'logo@pmlaunch', contentType: 'image/png', contentDisposition: 'inline', content: readFileSync(new URL('./logo.png', import.meta.url)) };
+/** A browser cannot show parts of a message, so the preview gets the picture itself. */
+export const withLogoData = (page) => page.replaceAll(`cid:${LOGO.cid}`, `data:image/png;base64,${LOGO.content.toString('base64')}`);
+
 const NAVY = '#172f3d'; const ORANGE = '#f2841e'; const INK = '#22343d'; const MUTED = '#5b6b72'; const LINE = '#e8e4dc'; const CREAM = '#fbf6ee';
 const FONT = "font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const TONES = { good: ['#e2f3e4', '#126120'], warn: ['#fdf0d2', '#7a4d00'], bad: ['#fbe5e5', '#9d2323'], info: ['#e5effb', '#1b549b'] };
@@ -43,7 +50,7 @@ export function renderLayout({ title, greeting, blocks, footer, preheader }) {
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(preheader ?? title)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${CREAM}"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden">
-<tr><td class="pad" style="padding:20px 32px;background:${NAVY};${FONT};font-size:20px;font-weight:700;color:#ffffff">PM<span style="color:#ffb057">Launch</span></td></tr>
+<tr><td class="pad" style="padding:16px 32px;background:${NAVY}"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding-right:14px"><img src="cid:${LOGO.cid}" width="56" height="56" alt="" style="display:block;border:0"></td><td style="${FONT};font-size:22px;font-weight:700;color:#ffffff">PM<span style="color:#ffb057">Launch</span></td></tr></table></td></tr>
 <tr><td class="pad" style="padding:30px 32px 14px">
 <h1 class="title" style="margin:0 0 18px;${FONT};font-size:25px;line-height:1.3;font-weight:700;color:${NAVY}">${escapeHtml(title)}</h1>
 ${[greeting && p(greeting), ...blocks].filter(Boolean).map((b) => html[b.kind](b)).join('\n')}

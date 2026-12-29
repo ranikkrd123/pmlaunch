@@ -4,6 +4,7 @@ import { env } from '../../config/env.js';
 import { AssignmentUser, EmailMessage, EmailPreference, User, sequelize } from '../../models/index.js';
 import { issueToken } from '../passwordTokens.js';
 import { ROLE } from '../notifications.js';
+import { LOGO } from './layout.js';
 import { withLock } from './lock.js';
 import { getEmailSettings } from './settings.js';
 import { TYPES, render } from './templates.js';
@@ -104,7 +105,7 @@ async function deliver(m) {
   try {
     const from = sender();
     const info = await getTransport().sendMail({
-      from, to: m.recipient, subject: mail.subject, html: mail.html, text: mail.text,
+      from, to: m.recipient, subject: mail.subject, html: mail.html, text: mail.text, attachments: [LOGO],
       messageId: `<pmlaunch-${m.id}-${m.createdAt.getTime()}@${from.address.split('@')[1]}>`, // the same on every retry
       headers: { 'Auto-Submitted': 'auto-generated' },
     });
