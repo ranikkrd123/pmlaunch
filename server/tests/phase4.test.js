@@ -339,7 +339,7 @@ test('final assessment and certificate: every condition is needed, and nothing i
   expect((await s.get(`/student/certificates/${cert.id}/pdf`)).status).toBe(404);
   ok(await issue(), 201); // a corrected one can be issued
   expect(await ActivityLog.count({ where: { entityType: 'certificate' } })).toBe(3);
-}}, 60_000);
+}, 60_000);
 test('assessment rules: optional parts, own passing marks, opening at the last day, editing the text', async () => {
   const { programId } = await program(1);
   const overview = ok(await admin.post(`/admin/programs/${programId}/assessment`), 201);
