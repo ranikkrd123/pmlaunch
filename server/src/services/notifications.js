@@ -2,7 +2,7 @@ import { Notification, User } from '../models/index.js';
 
 export const ROLE = { ADMIN: 1, STUDENT: 2 };
 
-/** Single entry point for notifications; e-mail or WhatsApp channels can be added here later. */
+/** Single entry point for notices inside the app. E-mails have their own list of events in services/email/events.js. */
 export async function notify(userIds, { type, title, body, link, dedupeKey }, transaction) {
   const ids = [...new Set([].concat(userIds))];
   if (!ids.length) return;

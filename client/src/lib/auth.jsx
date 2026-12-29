@@ -15,8 +15,8 @@ export function AuthProvider({ children }) {
     setAccessToken(null);
     setState((s) => ({ ...s, status: 'out', user: null }));
   }, []);
-  const restore = useCallback(() => {
-    setState((s) => ({ ...s, status: 'loading' }));
+  const restore = useCallback((quiet) => {
+    if (quiet !== true) setState((s) => ({ ...s, status: 'loading' }));
     refreshSession().then(accept).catch((e) => {
       // A server that is down is not the same as being signed out.
       if ([401, 403].includes(errorInfo(e).status)) clear();
@@ -25,6 +25,8 @@ export function AuthProvider({ children }) {
   }, [accept, clear]);
 
   useEffect(() => { setSessionEndHandler(clear); restore(); }, [clear, restore]);
+  // Browsers do not always report that the connection is back, so the app tries again by itself.
+  useEffect(() => { if (state.status !== 'offline') return undefined; const t = setInterval(() => restore(true), 6000); return () => clearInterval(t); }, [state.status, restore]);
   useEffect(() => { document.title = state.platformName; }, [state.platformName]);
 
   const value = useMemo(() => ({

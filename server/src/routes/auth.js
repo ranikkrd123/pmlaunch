@@ -2,8 +2,10 @@ import { Router } from 'express';
 import express from 'express';
 import crypto from 'node:crypto';
 import { env } from '../config/env.js';
-import { authenticate, loginLimiters, requireAppHeader, validate } from '../middleware/index.js';
+import { authenticate, loginLimiters, requireAppHeader, resetLimiters, studentOnly, tokenLimiter, validate } from '../middleware/index.js';
+import { EmailPreference } from '../models/index.js';
 import * as auth from '../services/auth.js';
+import * as tokens from '../services/passwordTokens.js';
 import { audit } from '../services/audit.js';
 import { getSettings } from '../services/settings.js';
 import { presentUser } from '../services/users.js';
@@ -38,6 +40,19 @@ authRoutes.post('/logout', requireAppHeader, async (req, res) => {
   res.clearCookie(COOKIE, cookieOptions).status(204).end();
 });
 
+// The answer and the time it takes are the same whether or not the account exists.
+const RESET_ANSWER = { message: 'If this email address has an account, we have sent a link to reset the password. It works for 30 minutes.' };
+authRoutes.post('/forgot-password', ...resetLimiters, validate({ body: s.forgotPasswordBody }), async (req, res) => {
+  const work = tokens.requestReset(req.body.email, { ip: req.ip }).catch((err) => console.error('Password reset request failed', err));
+  await Promise.all([work, new Promise((done) => { setTimeout(done, 400); })]);
+  res.json(RESET_ANSWER);
+});
+authRoutes.post('/reset-password/check', tokenLimiter, validate({ body: s.tokenBody }), async (req, res) => res.json(await tokens.checkToken(req.body.token)));
+authRoutes.post('/reset-password', tokenLimiter, validate({ body: s.resetWithTokenBody }), async (req, res) => {
+  await tokens.useToken(req.body.token, req.body.newPassword, { ip: req.ip });
+  res.clearCookie(COOKIE, cookieOptions).json({ message: 'Your password was changed. Sign in with the new password.' });
+});
+
 export const profileRoutes = Router();
 profileRoutes.use(authenticate);
 profileRoutes.get('/', (req, res) => res.json(presentUser(req.user)));
@@ -45,6 +60,13 @@ profileRoutes.put('/', validate({ body: s.profileBody }), async (req, res) => {
   await req.user.update(req.body);
   await audit(req.ctx, 'user.profile_updated', 'user', req.user.id);
   res.json(presentUser(req.user));
+});
+const presentPreferences = (x) => ({ dailyTasks: x?.dailyTasks ?? true, reminders: x?.reminders ?? true, weeklyReport: x?.weeklyReport ?? true });
+profileRoutes.get('/email-preferences', studentOnly, async (req, res) => res.json(presentPreferences(await EmailPreference.findByPk(req.user.id))));
+profileRoutes.put('/email-preferences', studentOnly, validate({ body: s.emailPreferencesBody }), async (req, res) => {
+  await EmailPreference.upsert({ userId: req.user.id, ...req.body });
+  await audit(req.ctx, 'user.email_preferences_updated', 'user', req.user.id, req.body);
+  res.json(presentPreferences(req.body));
 });
 profileRoutes.put('/password', ...loginLimiters, validate({ body: s.changePasswordBody }), async (req, res) => {
   const ok = await auth.changePassword(req.user.id, req.sessionId, req.body.currentPassword, req.body.newPassword, req.ctx);

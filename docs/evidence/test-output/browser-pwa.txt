@@ -1,0 +1,10 @@
+PASS  manifest and icons load; the service worker file is always checked for updates
+PASS  the browser accepts the app as installable
+PASS  15 app files are stored on the device, none from /api
+PASS  without internet a friendly screen appears; it reconnects by itself
+PASS  sending work and an approval are celebrated once; 95% gives 3 stars and two badges
+PASS  no movement when the device asks for reduced motion
+PASS  no page errors, no sideways scrolling at 390 and 1360 px (emulated)
+
+All PWA checks passed
+exit 0

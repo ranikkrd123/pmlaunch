@@ -4,18 +4,25 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { relative } from '../lib/format.js';
+import { install, useInstall } from '../lib/pwa.js';
 import { useFetch } from '../lib/hooks.js';
+import { Celebrations } from './play.jsx';
 import { Avatar, ErrorState, Icon, Loading } from './ui.jsx';
 
 const ADMIN = [
   [null, [['/admin/dashboard', 'grid-1x2', 'Dashboard'], ['/admin/submissions', 'camera-video', 'Submissions'], ['/admin/evaluations', 'clipboard-check', 'Evaluations']]],
   ['Training', [['/admin/programs', 'mortarboard', 'Programs'], ['/admin/phases', 'layers', 'Phases'], ['/admin/days', 'calendar3', 'Days'], ['/admin/tasks', 'list-task', 'Tasks'], ['/admin/questions', 'question-circle', 'Questions'], ['/admin/assignments', 'person-check', 'Assignments']]],
-  ['Manage', [['/admin/users', 'people', 'Users'], ['/admin/reports', 'file-earmark-bar-graph', 'Reports'], ['/admin/activity-logs', 'clock-history', 'Activity logs'], ['/admin/settings', 'gear', 'Settings']]],
+  ['Manage', [['/admin/users', 'people', 'Users'], ['/admin/reports', 'file-earmark-bar-graph', 'Reports'], ['/admin/activity-logs', 'clock-history', 'Activity logs'], ['/admin/email', 'envelope', 'Email'], ['/admin/settings', 'gear', 'Settings']]],
 ];
 const STUDENT = [
   [null, [['/dashboard', 'grid-1x2', 'Dashboard'], ['/my-tasks', 'list-task', 'My tasks'], ['/my-programs', 'mortarboard', 'My programs']]],
   ['My work', [['/my-submissions', 'camera-video', 'Submissions'], ['/my-results', 'award', 'Results'], ['/my-progress', 'graph-up', 'Progress']]],
 ];
+// The floating bar on phones: the pages used most.
+const QUICK = {
+  admin: [['/admin/dashboard', 'house-door-fill', 'Home'], ['/admin/submissions', 'camera-video-fill', 'Review'], ['/admin/users', 'people-fill', 'Users'], ['/admin/programs', 'mortarboard-fill', 'Programs']],
+  student: [['/dashboard', 'house-door-fill', 'Home'], ['/my-tasks', 'list-task', 'Tasks'], ['/my-programs', 'calendar3', 'Program'], ['/my-submissions', 'camera-video-fill', 'Videos']],
+};
 
 class ErrorBoundary extends Component {
   state = { failed: false };
@@ -48,6 +55,7 @@ function Bell({ base }) {
 export default function Layout({ admin }) {
   const { user, logout, platformName } = useAuth();
   const [open, setOpen] = useState(false);
+  const { mode } = useInstall();
   const { pathname } = useLocation();
   useEffect(() => { setOpen(false); window.scrollTo(0, 0); }, [pathname]);
   const nav = (
@@ -72,12 +80,14 @@ export default function Layout({ admin }) {
             <Bell base={admin ? '/admin' : ''} />
             <Dropdown align="end">
               <Dropdown.Toggle as="button" className="user-btn no-caret" aria-label="Account menu"><Avatar user={user} /><span className="d-none d-sm-inline">{user.fullName}</span><Icon name="chevron-down" className="small" /></Dropdown.Toggle>
-              <Dropdown.Menu><Dropdown.Item as={Link} to={admin ? '/admin/profile' : '/profile'}>Profile and password</Dropdown.Item><Dropdown.Divider /><Dropdown.Item as="button" onClick={logout}>Sign out</Dropdown.Item></Dropdown.Menu>
+              <Dropdown.Menu><Dropdown.Item as={Link} to={admin ? '/admin/profile' : '/profile'}>Profile and password</Dropdown.Item>{mode === 'prompt' && <Dropdown.Item as="button" onClick={install}>Install the app</Dropdown.Item>}<Dropdown.Divider /><Dropdown.Item as="button" onClick={logout}>Sign out</Dropdown.Item></Dropdown.Menu>
             </Dropdown>
           </div>
         </div>
         <main id="main" className="content"><ErrorBoundary key={pathname}><Suspense fallback={<Loading />}><Outlet /></Suspense></ErrorBoundary></main>
       </div>
+      {!admin && <Celebrations />}
+      <nav className="bottom-nav d-lg-none" aria-label="Quick links">{QUICK[admin ? 'admin' : 'student'].map(([to, icon, label]) => <NavLink key={to} to={to}><Icon name={icon} /><span>{label}</span></NavLink>)}</nav>
     </div>
   );
 }

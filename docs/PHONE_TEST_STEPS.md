@@ -28,4 +28,6 @@ Open `http://<that address>:4100` in Chrome or Safari and log in as the student.
 
 Write down phone model, browser and the size of the video. If step 9 shows no picture on an iPhone video, set Settings > Camera > Formats > *Most Compatible* and record again.
 
+Installing the app on the phone needs HTTPS, see [PWA_AND_LEARNING_DESIGN.md](PWA_AND_LEARNING_DESIGN.md). It is not part of this Wi-Fi test.
+
 **The page does not open?** Check the address and the Wi-Fi, then whether Windows Firewall blocks Node.js for this network. Some routers also keep guest devices apart.

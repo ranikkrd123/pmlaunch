@@ -2,8 +2,10 @@ import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Layout from './components/Layout.jsx';
 import { Empty, ErrorState, Loading } from './components/ui.jsx';
+import { Mascot } from './components/play.jsx';
 import { useAuth } from './lib/auth.jsx';
 import Login from './pages/Login.jsx';
+import { ForgotPassword, ResetPassword } from './pages/Password.jsx';
 
 const page = (load, name = 'default') => lazy(() => load().then((m) => ({ default: m[name] })));
 const training = () => import('./pages/admin/Training.jsx');
@@ -17,6 +19,7 @@ const [Tasks, Questions, Submissions, Evaluations, ActivityLogs] = ['Tasks', 'Qu
 const Assignments = page(() => import('./pages/admin/Assignments.jsx'));
 const TaskForm = page(() => import('./pages/admin/TaskForm.jsx'));
 const Review = page(() => import('./pages/admin/Review.jsx'));
+const Email = page(() => import('./pages/admin/Email.jsx'));
 const Reports = page(() => import('./pages/admin/Reports.jsx'));
 const Schedule = page(() => import('./pages/admin/Schedule.jsx'));
 const Settings = page(() => import('./pages/admin/Settings.jsx'));
@@ -32,8 +35,10 @@ const NotFound = () => <Empty icon="compass" title="Page not found">Use the menu
 export default function App() {
   const { status, user, restore } = useAuth();
   const location = useLocation();
-  if (status === 'loading') return <Loading />;
-  if (status === 'offline') return <ErrorState error={{ message: 'Cannot reach the server.' }} onRetry={restore} />;
+  if (status === 'loading') return <div className="splash"><Mascot /><Loading /></div>;
+  if (status === 'offline') return <div className="splash"><Mascot mood="sleep" /><ErrorState error={{ message: 'No connection. Check your internet, then try again.' }} onRetry={restore} /></div>;
+  if (location.pathname === '/forgot-password') return <ForgotPassword />; // links in e-mails work with or without a session
+  if (location.pathname === '/reset-password') return <ResetPassword />;
   if (!user) return <Routes><Route path="/login" element={<Login />} /><Route path="*" element={<Navigate to="/login" replace state={{ from: location.pathname + location.search }} />} /></Routes>;
 
   // These checks only decide what to show. The API enforces roles on every request.
@@ -56,7 +61,7 @@ export default function App() {
           <Route path="questions" element={<Questions />} /><Route path="assignments" element={<Assignments />} />
           <Route path="submissions" element={<Submissions />} /><Route path="submissions/:id/review" element={<Review />} />
           <Route path="evaluations" element={<Evaluations />} /><Route path="reports" element={<Reports />} />
-          <Route path="notifications" element={<Notifications />} /><Route path="settings" element={<Settings />} />
+          <Route path="notifications" element={<Notifications />} /><Route path="settings" element={<Settings />} /><Route path="email" element={<Email />} />
           <Route path="activity-logs" element={<ActivityLogs />} /><Route path="profile" element={<Profile />} />
           <Route path="*" element={<NotFound />} />
         </Route>

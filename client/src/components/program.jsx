@@ -16,13 +16,16 @@ export function ProgramProgress({ p, paused }) {
     <>
       <div className="d-flex flex-wrap justify-content-between gap-2 mb-2"><span><b>{p.currentDay ? `Day ${p.currentDay} of ${p.totalDays}` : 'Not started yet'}</b><span className="text-secondary ms-2">{next}</span></span><b>{p.completionPercent}% complete</b></div>
       <Progress value={p.completionPercent} label="Approved days" />
+      <ProgramFigures p={p} />
+    </>
+  );
+}
+export const ProgramFigures = ({ p }) => (
       <div className="stats figures mt-3">
         <Stat label="Assigned days" value={p.totalDays} /><Stat label="Approved" value={p.approved} /><Stat label="Available" value={p.available} /><Stat label="In progress" value={p.inProgress} /><Stat label="Submitted" value={p.submitted} />
         <Stat label="Under review" value={p.underReview} /><Stat label="Revision required" value={p.revisionRequired} /><Stat label="Overdue" value={p.overdue} /><Stat label="Locked" value={p.locked} />
       </div>
-    </>
-  );
-}
+);
 
 const TONE = {
   approved: 'good', completed: 'good', submitted: 'info', under_review: 'info', in_progress: 'info', assigned: 'open', available: 'open', revision_required: 'warn', overdue: 'bad', locked: 'locked',

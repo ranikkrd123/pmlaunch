@@ -53,7 +53,7 @@ async function open(options) {
 }
 let restarting = false;
 const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
-const shot = async (page, name) => { if (E2E_SHOTS) { await page.waitForTimeout(300); await page.screenshot({ path: path.join(E2E_SHOTS, `${name}.png`), fullPage: true }); } };
+const shot = async (page, name) => { if (E2E_SHOTS) { await page.waitForTimeout(300); await page.screenshot({ path: path.join(E2E_SHOTS, `${name}.png`), fullPage: true, animations: 'disabled' }); } };
 const login = async (page, email, password) => { await page.context().clearCookies(); await page.goto(`${base}/login`); await page.getByLabel('Email').fill(email); await page.getByLabel('Password').fill(password); await page.getByRole('button', { name: 'Sign in' }).click(); await page.locator('#main h1').first().waitFor(); };
 const figure = async (page, label) => Number(await page.locator('.figures .stat', { has: page.locator('.stat-label', { hasText: new RegExp(`^${label}$`) }) }).first().locator('.stat-value').innerText());
 const token = async (email, password) => (await (await fetch(`${api}/api/auth/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) })).json()).accessToken;

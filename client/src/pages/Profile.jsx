@@ -2,7 +2,20 @@ import { useRef } from 'react';
 import { Avatar, Card, Field, FormError, PageHeader, SubmitButton, useAction, useToast } from '../components/ui.jsx';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
-import { useForm } from '../lib/hooks.js';
+import { useFetch, useForm } from '../lib/hooks.js';
+
+const CHOICES = [['dailyTasks', 'New task each day'], ['reminders', 'Deadline reminders'], ['weeklyReport', 'Weekly progress report']];
+function EmailChoices() {
+  const q = useFetch('/profile/email-preferences');
+  const [run, busy] = useAction();
+  const save = (patch) => run(async () => q.setData((await api.put('/profile/email-preferences', { ...q.data, ...patch })).data), 'Email choices saved');
+  return (
+    <Card title="Emails you get">
+      {q.data ? CHOICES.map(([key, label]) => <label key={key} className="form-check form-switch mb-2"><input type="checkbox" role="switch" className="form-check-input" checked={q.data[key]} disabled={busy} onChange={(e) => save({ [key]: e.target.checked })} /> {label}</label>) : <p className="text-secondary">{q.error?.message ?? 'Loading…'}</p>}
+      <p className="small text-secondary mb-0 mt-3">Emails about your password, submissions and changes to your program are always sent.</p>
+    </Card>
+  );
+}
 
 export default function Profile() {
   const { user, setUser } = useAuth();
@@ -36,6 +49,7 @@ export default function Profile() {
             <SubmitButton busy={pass.busy}>Change password</SubmitButton>
           </form>
         </Card>
+        {user.role === 'student' && <EmailChoices />}
       </div>
     </>
   );

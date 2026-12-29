@@ -42,7 +42,7 @@ Server paths start at `server/src/`, page paths at `client/src/`, test paths at 
 | Role access | COMPLETE | `App.jsx` | `middleware/index.js`, `routes/admin.js` | all `/admin/*`, `/student/*` | `roles`: name | `auth.test.js`: "every admin endpoint refuses students and guests", "admins cannot act as students" | Two roles by design |
 | Unauthorized access | COMPLETE | `lib/api.js` | `middleware/index.js` | all | – | `auth.test.js`: forged token, SQL in search; `workflow.test.js`: "students cannot read each other's work" | |
 | Sessions and tokens | COMPLETE | `lib/api.js` (token only in memory) | `services/auth.js` | POST `/auth/refresh`, `/auth/logout` | `auth_sessions`: token_hash, previous_token_hash, revoked_at, expires_at | `auth.test.js`: rotation and reuse, "logout revokes the access token at once" | |
-| Password reset | PARTIAL | `pages/admin/Users.jsx`, `pages/Profile.jsx` | `services/users.js`, `services/auth.js`, `db/cli.js` | PUT `/admin/users/:id/password`, `/profile/password` | `users`: password_hash | `auth.test.js`: "deactivation and password reset end sessions" | No "forgot password" e-mail: the admin resets it, the admin's own with `npm run db:admin` |
+| Password reset | COMPLETE | `pages/Password.jsx`, `pages/admin/Users.jsx`, `pages/Profile.jsx` | `services/passwordTokens.js`, `services/users.js`, `services/auth.js` | POST `/auth/forgot-password`, `/auth/reset-password`, PUT `/admin/users/:id/password`, `/profile/password` | `users`: password_hash; `password_tokens` | `email.test.js`: "13-15"; `auth.test.js` | Added later, with email: [report](EMAIL_DELIVERY_TEST_REPORT.md) |
 
 ## B. Training management
 

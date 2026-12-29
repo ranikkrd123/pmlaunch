@@ -77,6 +77,7 @@ export async function calendar(userId, programId) {
     return {
       id: locked ? null : w.id, date: w.onHold ? null : localDate(w.availableAt), dayNumber: w.task.day.dayNumber, title: locked ? w.task.day.title : w.task.title,
       phaseId: w.task.day.phaseId, phaseTitle: w.task.day.phase.title, status: locked ? 'locked' : w.status, dueAt: locked ? null : w.dueAt, availableAt: w.onHold ? null : w.availableAt, onHold: w.onHold,
+      ...(!locked && { score: w.finalScore == null ? null : Number(w.finalScore) }),
     };
   });
 }

@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Card, Empty } from './ui.jsx';
 
-// Validated categorical order: blue, then orange.
-const SERIES = ['#257de0', '#f47230'];
+// Validated pair: orange, then blue.
+const SERIES = ['#f47230', '#257de0'];
 const axis = { stroke: '#dcdcdc', tick: { fill: '#666', fontSize: 12 }, tickLine: false };
 
 /** Chart card with a table switch, so every value is readable without colour or hover. */

@@ -140,6 +140,7 @@ test('S9-S13: submit, revise, resubmit, approve; only approval counts and every 
   const second = await submitVideo(student, id, 'valid.mov');
   await decide(second, 'approved');
   expect(await progress()).toMatchObject({ totalDays: 90, approved: 1, locked: 89, revisionRequired: 0, completionPercent: 1.1 });
+  expect(ok(await student.get('/student/calendar'))[0]).toMatchObject({ dayNumber: 1, status: 'completed', score: expect.any(Number) }); // stars on the learning path
   const admins = await schedule(student);
   expect(admins.days[0]).toMatchObject({ state: 'approved', attempts: 2, submissionId: second, score: 75 });
   const other = await createStudent(admin);

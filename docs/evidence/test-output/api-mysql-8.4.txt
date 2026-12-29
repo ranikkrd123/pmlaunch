@@ -1,81 +1,80 @@
 
  RUN  v5.1.2 C:/xampp/htdocs/pmflow/server
 
- ✓ tests/content.test.js > schedule rules 173ms
- ✓ tests/content.test.js > admin creates and publishes a task; the enrolled student sees it 2357ms
- ✓ tests/content.test.js > publishing needs criteria that add up to the maximum 410ms
- ✓ tests/uploads.test.js > valid.mp4 is stored and plays back byte for byte 2581ms
- ✓ tests/program.test.js > the curriculum has 90 complete, published days in nine phases, and can be applied again without changes 1596ms
- ✓ tests/uploads.test.js > valid.mov is stored and plays back byte for byte 1124ms
- ✓ tests/content.test.js > future days stay locked and hide their content 1271ms
- ✓ tests/uploads.test.js > valid.webm is stored and plays back byte for byte 1103ms
- ✓ tests/content.test.js > manual assignment opens a future task now and survives a schedule sync 1263ms
- ✓ tests/content.test.js > editing a day status keeps the other fields 352ms
- ✓ tests/program.test.js > S1 S2 S3: one click assigns all 90 days at once and Day 1 is open 2358ms
- ✓ tests/content.test.js > days can be reordered and duplicated without losing content 837ms
- ✓ tests/workflow.test.js > the complete journey: create, submit, revise, resubmit, approve 6228ms
- ✓ tests/content.test.js > overdue is marked once, reported to the admin and cleared by a new deadline 663ms
- ✓ tests/uploads.test.js > multi-part upload can be interrupted, resumed and completed 2484ms
- ✓ tests/content.test.js > deadline reminder is sent once 623ms
- ✓ tests/workflow.test.js > repeated clicks create one submission 1728ms
- ✓ tests/content.test.js > content with student work cannot be deleted 834ms
- ✓ tests/program.test.js > S4 S5 S20: locked days cannot be reached through any endpoint 2708ms
- ✓ tests/content.test.js > unused users, tasks and days can be deleted, and the e-mail can be reused 826ms
- ✓ tests/uploads.test.js > wrong types are refused by name and by content 1835ms
- ✓ tests/workflow.test.js > parallel starts create one draft 1223ms
- ✓ tests/content.test.js > reference links must be web links 410ms
- ✓ tests/uploads.test.js > oversized files are refused before and during upload 822ms
- ✓ tests/workflow.test.js > required written answers are enforced 697ms
- ✓ tests/uploads.test.js > the admin limit applies 857ms
- ✓ tests/program.test.js > S6 S17: Day 2 opens by itself at midnight in India, not at midnight UTC 2991ms
- ✓ tests/uploads.test.js > path tricks in the file name have no effect on storage 961ms
- ✓ tests/workflow.test.js > marks are validated and the total is calculated on the server 1660ms
- ✓ tests/uploads.test.js > private videos are closed to guests, other students and stale links 1270ms
- ✓ tests/workflow.test.js > two simultaneous decisions: only one wins 1259ms
- ✓ tests/uploads.test.js > another student's upload and task cannot be used 791ms
- ✓ tests/workflow.test.js > students cannot evaluate or change marks 884ms
- ✓ tests/uploads.test.js > cancel removes the parts, and a new recording replaces an unsent one 1362ms
- ✓ tests/program.test.js > S7 S8: running the start-up routine and the scheduler repeatedly changes nothing and creates no duplicates 4109ms
- ✓ tests/workflow.test.js > changed marks keep the old version and an audit record 1661ms
- ✓ tests/uploads.test.js > documents are checked and always downloaded, never shown inline 1350ms
- ✓ tests/workflow.test.js > later edits to a task do not change finished evaluations or answers 1159ms
- ✓ tests/uploads.test.js > reference files reach only students who have the task 792ms
- ✓ tests/workflow.test.js > students cannot read each other's work 1245ms
- ✓ tests/workflow.test.js > submitted files cannot be removed 801ms
- ✓ tests/workflow.test.js > a late submission is accepted and flagged 764ms
- ✓ tests/program.test.js > S9-S13: submit, revise, resubmit, approve; only approval counts and every attempt stays readable 4552ms
- ✓ tests/workflow.test.js > dashboard numbers come from the database and follow the filters 1631ms
- ✓ tests/program.test.js > every assigned day is in exactly one state 2369ms
- ✓ tests/workflow.test.js > reports: every type, CSV formula protection and a real PDF 1736ms
+ ✓ tests/content.test.js > schedule rules 107ms
+ ✓ tests/uploads.test.js > valid.mp4 is stored and plays back byte for byte 1090ms
+ ✓ tests/content.test.js > admin creates and publishes a task; the enrolled student sees it 1115ms
+ ✓ tests/content.test.js > publishing needs criteria that add up to the maximum 209ms
+ ✓ tests/uploads.test.js > valid.mov is stored and plays back byte for byte 718ms
+ ✓ tests/program.test.js > the curriculum has 90 complete, published days in nine phases, and can be applied again without changes 764ms
+ ✓ tests/content.test.js > future days stay locked and hide their content 659ms
+ ✓ tests/uploads.test.js > valid.webm is stored and plays back byte for byte 663ms
+ ✓ tests/content.test.js > manual assignment opens a future task now and survives a schedule sync 812ms
+ ✓ tests/workflow.test.js > the complete journey: create, submit, revise, resubmit, approve 2945ms
+ ✓ tests/program.test.js > S1 S2 S3: one click assigns all 90 days at once and Day 1 is open 1166ms
+ ✓ tests/uploads.test.js > multi-part upload can be interrupted, resumed and completed 1022ms
+ ✓ tests/content.test.js > editing a day status keeps the other fields 191ms
+ ✓ tests/content.test.js > days can be reordered and duplicated without losing content 437ms
+ ✓ tests/workflow.test.js > repeated clicks create one submission 1010ms
+ ✓ tests/content.test.js > overdue is marked once, reported to the admin and cleared by a new deadline 600ms
+ ✓ tests/uploads.test.js > wrong types are refused by name and by content 1135ms
+ ✓ tests/workflow.test.js > parallel starts create one draft 572ms
+ ✓ tests/content.test.js > deadline reminder is sent once 370ms
+ ✓ tests/program.test.js > S4 S5 S20: locked days cannot be reached through any endpoint 1603ms
+ ✓ tests/uploads.test.js > oversized files are refused before and during upload 494ms
+ ✓ tests/workflow.test.js > required written answers are enforced 493ms
+ ✓ tests/content.test.js > content with student work cannot be deleted 495ms
+ ✓ tests/uploads.test.js > the admin limit applies 475ms
+ ✓ tests/content.test.js > unused users, tasks and days can be deleted, and the e-mail can be reused 447ms
+ ✓ tests/content.test.js > reference links must be web links 173ms
+ ✓ tests/uploads.test.js > path tricks in the file name have no effect on storage 425ms
+ ✓ tests/workflow.test.js > marks are validated and the total is calculated on the server 879ms
+ ✓ tests/program.test.js > S6 S17: Day 2 opens by itself at midnight in India, not at midnight UTC 1411ms
+ ✓ tests/uploads.test.js > private videos are closed to guests, other students and stale links 655ms
+ ✓ tests/workflow.test.js > two simultaneous decisions: only one wins 619ms
+ ✓ tests/uploads.test.js > another student's upload and task cannot be used 458ms
+ ✓ tests/workflow.test.js > students cannot evaluate or change marks 530ms
+ ✓ tests/uploads.test.js > cancel removes the parts, and a new recording replaces an unsent one 860ms
+ ✓ tests/workflow.test.js > changed marks keep the old version and an audit record 852ms
+ ✓ tests/program.test.js > S7 S8: running the start-up routine and the scheduler repeatedly changes nothing and creates no duplicates 2119ms
+ ✓ tests/workflow.test.js > later edits to a task do not change finished evaluations or answers 755ms
+ ✓ tests/uploads.test.js > documents are checked and always downloaded, never shown inline 946ms
+ ✓ tests/uploads.test.js > reference files reach only students who have the task 535ms
+ ✓ tests/workflow.test.js > students cannot read each other's work 744ms
+ ✓ tests/workflow.test.js > submitted files cannot be removed 502ms
+ ✓ tests/workflow.test.js > a late submission is accepted and flagged 490ms
+ ✓ tests/program.test.js > S9-S13: submit, revise, resubmit, approve; only approval counts and every attempt stays readable 2573ms
+ ✓ tests/workflow.test.js > dashboard numbers come from the database and follow the filters 1104ms
+ ✓ tests/program.test.js > every assigned day is in exactly one state 1394ms
+ ✓ tests/workflow.test.js > reports: every type, CSV formula protection and a real PDF 1055ms
  ↓ tests/s3.test.js > S3-compatible storage > multipart upload, private object, temporary link, range request
  ↓ tests/s3.test.js > S3-compatible storage > bad content is refused and removed; cancel works
  ↓ tests/s3.test.js > S3-compatible storage > avatars stream through the API
- ✓ tests/program.test.js > S14 S15: a pause keeps everything, holds new days and shifts the rest of the schedule 5312ms
- ✓ tests/auth.test.js > admin and student can log in and get their role 7ms
- ✓ tests/auth.test.js > passwords are hashed and never returned 45ms
- ✓ tests/auth.test.js > wrong password and unknown e-mail give the same answer 74ms
- ✓ tests/auth.test.js > there is no public registration 29ms
- ✓ tests/auth.test.js > every admin endpoint refuses students and guests 1037ms
+ ✓ tests/program.test.js > S14 S15: a pause keeps everything, holds new days and shifts the rest of the schedule 3552ms
+ ✓ tests/auth.test.js > admin and student can log in and get their role 5ms
+ ✓ tests/auth.test.js > passwords are hashed and never returned 30ms
+ ✓ tests/auth.test.js > wrong password and unknown e-mail give the same answer 53ms
+ ✓ tests/auth.test.js > there is no public registration 24ms
+ ✓ tests/auth.test.js > every admin endpoint refuses students and guests 1074ms
  ✓ tests/auth.test.js > admins cannot act as students 10ms
  ✓ tests/auth.test.js > a forged or altered token is refused 14ms
- ✓ tests/auth.test.js > refresh rotates the token; reuse of an old one ends the session 107ms
- ✓ tests/auth.test.js > refresh needs the app header and the cookie is protected 32ms
- ✓ tests/auth.test.js > logout revokes the access token at once 53ms
- ✓ tests/auth.test.js > deactivation and password reset end sessions 220ms
- ✓ tests/program.test.js > an open day keeps its remaining time across a pause, and pausing for a few minutes changes nothing 1888ms
- ✓ tests/auth.test.js > changing the password needs the current one 142ms
- ✓ tests/auth.test.js > a student cannot raise their own role or status through the profile 28ms
- ✓ tests/auth.test.js > SQL in search input is treated as text 26ms
- ✓ tests/program.test.js > S16: the admin changes one future date, extends a deadline and moves the whole plan; all of it is audited 1859ms
- ✓ tests/program.test.js > S18 S19: two students keep separate schedules and progress 2110ms
- ✓ tests/program.test.js > a program with missing days or content cannot be assigned 366ms
- ✓ tests/program.test.js > editing a future task keeps assignments and submissions 1403ms
- ✓ tests/program.test.js > weekday plans skip weekends and paused dates 21ms
- ✓ tests/program.test.js > PDF reports print Hindi 929ms
+ ✓ tests/program.test.js > an open day keeps its remaining time across a pause, and pausing for a few minutes changes nothing 1677ms
+ ✓ tests/auth.test.js > refresh rotates the token; reuse of an old one ends the session 116ms
+ ✓ tests/auth.test.js > refresh needs the app header and the cookie is protected 31ms
+ ✓ tests/auth.test.js > logout revokes the access token at once 54ms
+ ✓ tests/auth.test.js > deactivation and password reset end sessions 238ms
+ ✓ tests/auth.test.js > changing the password needs the current one 141ms
+ ✓ tests/auth.test.js > a student cannot raise their own role or status through the profile 23ms
+ ✓ tests/auth.test.js > SQL in search input is treated as text 27ms
+ ✓ tests/program.test.js > S16: the admin changes one future date, extends a deadline and moves the whole plan; all of it is audited 1737ms
+ ✓ tests/program.test.js > S18 S19: two students keep separate schedules and progress 1943ms
+ ✓ tests/program.test.js > a program with missing days or content cannot be assigned 438ms
+ ✓ tests/program.test.js > editing a future task keeps assignments and submissions 1329ms
+ ✓ tests/program.test.js > weekday plans skip weekends and paused dates 25ms
+ ✓ tests/program.test.js > PDF reports print Hindi 1005ms
 
  Test Files  5 passed | 1 skipped (6)
       Tests  68 passed | 3 skipped (71)
-   Start at  13:38:33
-   Duration  51.39s (tests 69%, setup 20%, import 10%, transform 1%)
+   Start at  15:05:31
+   Duration  32.87s (tests 74%, setup 16%, import 9%, transform 1%)
 
-exit 0

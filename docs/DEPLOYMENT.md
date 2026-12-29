@@ -63,7 +63,12 @@ rsync -a --exclude tmp/ /srv/training-crm-storage/ backup-host:/training-crm-sto
 
 Run the database dump first, then the files. Keep 7 daily, 4 weekly and 6 monthly dumps, at least one copy on another machine, and store `.env` separately in a password manager. With S3, turn on bucket versioning. Test a restore every few months: load the dump into an empty database, point `.env` at it and play one old video.
 
+## Email
+Set the variables from [SMTP_CONFIGURATION.md](SMTP_CONFIGURATION.md) and the jobs from [CRON_EMAIL_SCHEDULING.md](CRON_EMAIL_SCHEDULING.md).
+
 ## Updating
+**On Hostinger** every push to `main` is deployed, and the app updates the database when it starts. Make a database backup in hPanel **before** the push.
+
 Back up, `git pull`, repeat the install and build steps, `npm run db:migrate`, restart. The server refuses to start while migrations are pending.
 
 ## Checks after going live

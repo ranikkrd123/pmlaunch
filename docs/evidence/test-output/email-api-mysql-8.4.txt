@@ -1,0 +1,9 @@
+
+ RUN  v5.1.2 C:/xampp/htdocs/pmflow/server
+
+
+ Test Files  6 passed | 1 skipped (7)
+      Tests  92 passed | 3 skipped (95)
+   Start at  16:33:37
+   Duration  15.98s (tests 79%, setup 13%, import 7%, transform 1%)
+

@@ -3,6 +3,7 @@ import { Assignment, AssignmentUser, Day, Enrollment, Program, Task, User, seque
 import { computeDueAt, scheduler, zone } from '../utils/dates.js';
 import { getSettings } from './settings.js';
 import { notify, notifyAdmins } from './notifications.js';
+import { tasksOverdue } from './email/events.js';
 
 const same = (a, b) => (a ? +new Date(a) : null) === (b ? +new Date(b) : null);
 
@@ -109,11 +110,11 @@ const byUser = (rows) => {
   for (const r of rows) map.set(r.userId, [...(map.get(r.userId) ?? []), r]);
   return map;
 };
-const withTask = { model: Task, as: 'task', required: true, attributes: ['id', 'title'], include: { model: Day, as: 'day', attributes: ['id', 'programId'] } };
+const withTask = { model: Task, as: 'task', required: true, attributes: ['id', 'title'], include: { model: Day, as: 'day', attributes: ['id', 'programId', 'dayNumber'] } };
 const activeUser = { model: User, as: 'user', required: true, where: { status: 'active' }, attributes: ['id', 'fullName'] };
 
 /** Deadlines do not run while the student's program is paused. */
-async function withoutPaused(rows, transaction) {
+export async function withoutPaused(rows, transaction) {
   if (!rows.length) return rows;
   const paused = await Enrollment.findAll({ where: { status: 'paused', userId: [...new Set(rows.map((r) => r.userId))] }, transaction });
   const keys = new Set(paused.map((e) => `${e.userId}:${e.programId}`));
@@ -170,5 +171,6 @@ export async function tick(now = new Date()) {
       (r) => ({ type: 'overdue', title: 'Assignment overdue', body: `${r.user.fullName}: ${r.task.title}`, link: `/admin/assignments?userId=${r.userId}&status=overdue` }),
       (l) => ({ type: 'overdue', title: `${l.length} assignments overdue`, body: l[0].user.fullName, link: `/admin/assignments?userId=${l[0].userId}&status=overdue` }),
       (_, m) => notifyAdmins(m, transaction));
+    await tasksOverdue(late, transaction);
   });
 }

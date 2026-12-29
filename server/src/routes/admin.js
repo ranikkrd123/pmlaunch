@@ -19,11 +19,13 @@ import { DOCUMENT_FORMATS, VIDEO_FORMATS, extensionOf, probeDocument } from '../
 import { storage } from '../storage/index.js';
 import { dayEnd, dayStart } from '../utils/dates.js';
 import { invalid, notFound } from '../utils/errors.js';
+import { emailRoutes } from './email.js';
 import * as s from './schemas.js';
 
 export const adminRoutes = Router();
 const r = adminRoutes;
 r.use(authenticate, adminOnly);
+r.use('/email', emailRoutes);
 
 const byId = validate({ params: s.idParam });
 const list = (path, query, fn) => r.get(path, validate({ query }), async (req, res) => res.json(await fn(req.filters)));

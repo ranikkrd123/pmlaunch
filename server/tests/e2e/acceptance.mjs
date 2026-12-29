@@ -22,7 +22,7 @@ async function open(options) {
   page.on('response', (r) => { if (r.status() >= 500) problems.push(`${r.status()} ${r.url()}`); });
   return page;
 }
-const shot = async (page, name) => { if (E2E_SHOTS) { await page.waitForTimeout(350); await page.screenshot({ path: path.join(E2E_SHOTS, `${name}.png`), fullPage: true }); } };
+const shot = async (page, name) => { if (E2E_SHOTS) { await page.waitForTimeout(350); await page.screenshot({ path: path.join(E2E_SHOTS, `${name}.png`), fullPage: true, animations: 'disabled' }); } };
 const login = async (page, email, password) => { await page.goto(base); await page.getByLabel('Email').fill(email); await page.getByLabel('Password').fill(password); await page.getByRole('button', { name: 'Sign in' }).click(); };
 const heading = (page, name) => page.getByRole('heading', { name, exact: false }).first().waitFor();
 const playable = async (page) => {

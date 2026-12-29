@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { SUBMISSION_STATUS, Select } from '../../components/filters.jsx';
 import { TrainingCalendar } from '../../components/TrainingCalendar.jsx';
+import { LearningPath } from '../../components/play.jsx';
 import { DayMap, ProgramProgress } from '../../components/program.jsx';
 import { Async, Card, DataTable, Empty, PageHeader, Pager, Progress, Status, statusLabel } from '../../components/ui.jsx';
 import { Answers, EvaluationResult, PreviousEvaluations, SubmissionFiles } from '../../components/work.jsx';
@@ -37,6 +38,7 @@ export function MyProgram() {
     <>
       <PageHeader title={program?.programTitle ?? 'Program'} sub={program && program.status === 'paused' && <Status value="paused" />} />
       {program && <div className="mb-3"><Card title="Progress"><ProgramProgress p={program.progress} paused={program.status === 'paused'} /></Card></div>}
+      {q.data?.length > 0 && <div className="mb-3"><LearningPath items={q.data} /></div>}
       {q.data?.length > 0 && <div className="mb-3"><Card title={`All ${q.data.length} days`}><DayMap items={q.data.map((i) => ({ ...i, state: i.status }))} linkTo={(i) => (i.id ? `/my-tasks/${i.id}` : null)} /></Card></div>}
       <div className="task-grid"><Async q={q}>{(items) => {
         const phases = new Map();

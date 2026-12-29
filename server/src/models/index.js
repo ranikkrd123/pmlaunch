@@ -32,6 +32,24 @@ export const Notification = define('Notification', 'notifications', {
   userId: num, type: str(40), title: str(200), body: str(500), link: str(), dedupeKey: str(120), readAt: T.DATE,
 });
 
+export const EmailMessage = define('EmailMessage', 'email_messages', {
+  idempotencyKey: str(190), notificationType: str(40), recipient: str(190), recipientUserId: num, subject: str(),
+  data: { type: T.JSON, get() { return parseJson(this.getDataValue('data')); } },
+  relatedEntityType: str(40), relatedEntityId: str(40), deliveryStatus: { type: str(20), defaultValue: 'PENDING' }, priority: num,
+  attempts: { type: num, defaultValue: 0 }, nextAttemptAt: T.DATE, expiresAt: T.DATE, claimToken: str(36), claimedAt: T.DATE,
+  lastError: str(500), smtpResponse: str(), sentAt: T.DATE,
+});
+export const PasswordToken = define('PasswordToken', 'password_tokens', {
+  userId: num, purpose: str(10), tokenHash: str(64), expiresAt: T.DATE, usedAt: T.DATE, revokedAt: T.DATE,
+}, { updatedAt: false });
+export const EmailPreference = define('EmailPreference', 'email_preferences', {
+  userId: { type: num, primaryKey: true }, dailyTasks: T.BOOLEAN, reminders: T.BOOLEAN, weeklyReport: T.BOOLEAN,
+});
+export const JobRun = define('JobRun', 'job_runs', {
+  job: str(40), source: str(10), status: str(10), startedAt: T.DATE(3), finishedAt: T.DATE(3),
+  summary: { type: T.JSON, get() { return parseJson(this.getDataValue('summary')); } }, error: str(500),
+}, { timestamps: false });
+
 export const Program = define('Program', 'training_programs', {
   title: str(200), description: T.TEXT, durationDays: num, status: str(20), createdBy: num,
 }, { paranoid: true });
@@ -118,6 +136,7 @@ const link = (parent, child, foreignKey, as, many) => {
 link(Role, User, 'roleId', 'role', 'users');
 link(User, AuthSession, 'userId', 'user', 'sessions');
 link(User, ActivityLog, 'userId', 'user');
+link(User, EmailMessage, 'recipientUserId', 'user');
 link(Program, Phase, 'programId', 'program', 'phases');
 link(Program, Day, 'programId', 'program', 'days');
 link(Phase, Day, 'phaseId', 'phase', 'days');

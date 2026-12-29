@@ -5,6 +5,7 @@ import { Op } from 'sequelize';
 import { env } from '../config/env.js';
 import { AuthSession, Role, User, sequelize } from '../models/index.js';
 import { audit } from './audit.js';
+import { passwordChanged, revokeTokens } from './passwordTokens.js';
 import { unauthorized } from '../utils/errors.js';
 
 const REUSE_GRACE_MS = 20_000;
@@ -105,6 +106,8 @@ export async function changePassword(userId, sessionId, currentPassword, newPass
   await sequelize.transaction(async (transaction) => {
     await user.update({ passwordHash }, { transaction });
     await revokeSessions(userId, { exceptId: sessionId, transaction });
+    await revokeTokens(userId, transaction);
+    await passwordChanged(user, {}, transaction);
     await audit(ctx, 'user.password_changed', 'user', userId, null, transaction);
   });
   return true;

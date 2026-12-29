@@ -5,6 +5,7 @@ import { DateTime } from 'luxon';
 import { conflict, invalid, notFound } from '../utils/errors.js';
 import { taskTree } from './assignments.js';
 import { audit } from './audit.js';
+import { programAssigned, programStatus } from './email/events.js';
 import { ROLE, notify } from './notifications.js';
 import { syncSchedule, tick } from './schedule.js';
 
@@ -142,6 +143,7 @@ export async function assignProgram(programId, { userId, startDate, unlockMode =
       const rows = await planRows(userId, programId, transaction);
       await audit(ctx, 'program.assigned', 'user', userId, { programId, enrollmentId: enrollment.id, assignments: rows.length, ...values, assignedBy: undefined }, transaction);
       await notify(userId, { type: 'schedule', title: 'Training program assigned', body: `${check.title}. Day 1 opens on ${DateTime.fromISO(values.startDate).toFormat('d LLL yyyy')}.`, link: `/my-programs/${programId}`, dedupeKey: `program:${enrollment.id}` }, transaction);
+      await programAssigned(userId, programId, transaction);
     }
     return { alreadyAssigned: Boolean(existing) };
   });
@@ -161,12 +163,13 @@ export const pauseProgram = (userId, programId, { reason }, ctx) => sequelize.tr
   const now = new Date();
   const today = localDate(now, plan.timezone);
   const opensToday = DateTime.fromJSDate(now, { zone: plan.timezone }).toFormat('HH:mm') >= plan.unlockTime;
-  await EnrollmentPause.create({ enrollmentId: plan.id, pausedAt: now, skippedFrom: opensToday ? addDays(today, 1) : today, reason, pausedBy: ctx.userId }, { transaction });
+  const pause = await EnrollmentPause.create({ enrollmentId: plan.id, pausedAt: now, skippedFrom: opensToday ? addDays(today, 1) : today, reason, pausedBy: ctx.userId }, { transaction });
   await plan.update({ status: 'paused' }, { transaction });
   const waiting = (await planRows(userId, programId, transaction)).filter((r) => !r.startedAt && r.availableAt > now);
   await AssignmentUser.update({ onHold: true }, { where: { id: waiting.map((r) => r.id) }, transaction });
   await audit(ctx, 'program.paused', 'user', userId, { programId, reason, heldDays: waiting.length }, transaction);
   await notify(userId, { type: 'schedule', title: 'Training paused', body: `${plan.program.title}. Open days stay available; new days wait until training continues.`, link: `/my-programs/${programId}` }, transaction);
+  await programStatus(plan, true, pause.id, transaction);
 });
 
 /** The next locked day opens on the day the program resumes; later days follow. */
@@ -187,6 +190,7 @@ export const resumeProgram = (userId, programId, ctx) => sequelize.transaction(a
   await syncSchedule({ userId, programId }, transaction);
   await audit(ctx, 'program.resumed', 'user', userId, { programId, daysPaused: lost }, transaction);
   await notify(userId, { type: 'schedule', title: 'Training continues', body: plan.program.title, link: `/my-programs/${programId}` }, transaction);
+  await programStatus(plan, false, pause?.id, transaction);
 });
 
 /** Changes the start date or daily rule. Submitted and started work keeps its dates and history. */

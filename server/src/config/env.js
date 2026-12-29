@@ -7,6 +7,7 @@ export const SERVER_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.u
 dotenv.config({ path: path.join(SERVER_ROOT, '.env'), quiet: true });
 
 const bool = z.enum(['true', 'false']).default('false').transform((v) => v === 'true');
+const boolOn = z.enum(['true', 'false']).default('true').transform((v) => v === 'true');
 const int = (d) => z.coerce.number().int().nonnegative().default(d);
 
 const schema = z.object({
@@ -40,6 +41,16 @@ const schema = z.object({
   S3_ACCESS_KEY_ID: z.string().default(''),
   S3_SECRET_ACCESS_KEY: z.string().default(''),
   S3_FORCE_PATH_STYLE: bool,
+  // E-mail. Optional: without SMTP_HOST, SMTP_USER and SMTP_PASS messages wait in the queue and nothing is sent.
+  SMTP_HOST: z.string().trim().default(''),
+  SMTP_PORT: z.coerce.number().int().positive().default(465),
+  SMTP_SECURE: boolOn,
+  SMTP_USER: z.string().trim().default(''),
+  SMTP_PASS: z.string().default(''),
+  MAIL_FROM: z.string().trim().default(''),
+  MAIL_FROM_NAME: z.string().trim().default('PMLaunch Training'),
+  MAIL_ONLY_TO: z.string().default(''),
+  APP_URL: z.string().trim().default(''),
   SEED_ADMIN_NAME: z.string().default('Super Admin'),
   SEED_ADMIN_EMAIL: z.string().default('admin@example.com'),
   SEED_ADMIN_PASSWORD: z.string().default(''),
@@ -56,6 +67,8 @@ if (!parsed.success) {
 export const env = parsed.data;
 env.isProd = env.NODE_ENV === 'production';
 env.isTest = env.NODE_ENV === 'test';
+env.appUrl = (env.APP_URL || env.CLIENT_ORIGIN.split(',')[0]).trim().replace(/\/+$/, '');
+env.mailReady = Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS);
 env.storageRoot = path.resolve(SERVER_ROOT, env.LOCAL_STORAGE_PATH);
 
 if (env.isProd && !env.COOKIE_SECURE) throw new Error('COOKIE_SECURE must be true in production (HTTPS is required)');

@@ -85,3 +85,6 @@ All endpoints are listed in [API.md](API.md). The test files send real HTTP requ
 ## Transactions
 
 Assigning, pausing, resuming, changing dates, submitting and evaluating each run in one transaction with row locks. If a step fails, nothing is saved.
+
+## Added later: email (migration 006)
+Four new tables: `email_messages`, `password_tokens`, `email_preferences`, `job_runs`. Details: [EMAIL_SYSTEM_ARCHITECTURE.md](EMAIL_SYSTEM_ARCHITECTURE.md). The counts above are from before this change.

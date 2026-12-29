@@ -45,7 +45,9 @@ export function createApp() {
 
   if (env.SERVE_CLIENT) {
     const dist = path.resolve(SERVER_ROOT, '../client/dist');
-    app.use(express.static(dist, { index: false, maxAge: '1y', immutable: true }));
+    app.use('/assets', express.static(path.join(dist, 'assets'), { index: false, maxAge: '1y', immutable: true })); // file names change with the content
+    app.use('/assets', (_req, res) => res.status(404).type('text').send('Not found')); // never the page in place of a script
+    app.use(express.static(dist, { index: false, maxAge: 0 })); // sw.js, manifest and icons are checked on every use
     app.get('/{*path}', (_req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(dist, 'index.html')));
   }
   app.use(errorHandler);

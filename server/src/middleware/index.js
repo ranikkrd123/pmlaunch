@@ -45,6 +45,14 @@ export const loginLimiters = [
   limiter({ windowMs: 15 * 60_000, limit: 8, skipSuccessfulRequests: true, keyGenerator: (req) => `${ipKeyGenerator(req.ip)}|${String(req.body?.email).toLowerCase()}` }),
 ];
 
+// Every request counts, because the answer is always the same. A second limit per account is kept in the database.
+export const resetLimiters = [
+  limiter({ windowMs: 15 * 60_000, limit: 20 }),
+  limiter({ windowMs: 15 * 60_000, limit: 5, keyGenerator: (req) => `${ipKeyGenerator(req.ip)}|${String(req.body?.email).trim().toLowerCase()}` }),
+];
+export const tokenLimiter = limiter({ windowMs: 15 * 60_000, limit: 30 });
+export const emailTestLimiter = limiter({ windowMs: 15 * 60_000, limit: env.isTest ? 1000 : 20 });
+
 /** Cookie-authenticated endpoints need this header, which other sites cannot send without a CORS preflight. */
 export const requireAppHeader = (req, _res, next) => next(req.get('x-requested-with') === 'training-crm' ? undefined : forbidden('Request blocked'));
 

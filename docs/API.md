@@ -16,6 +16,9 @@ Base path `/api`. JSON in and out, dates in ISO 8601 (UTC). Send `Authorization:
 | Method | Path | Notes |
 |---|---|---|
 | GET, PUT | `/profile` | `{ fullName, phone }` |
+| POST | `/auth/forgot-password` | `{ email }`; the answer is always the same |
+| POST | `/auth/reset-password/check`, `/auth/reset-password` | `{ token }`; `{ token, newPassword }` |
+| GET, PUT | `/profile/email-preferences` | Students: `{ dailyTasks, reminders, weeklyReport }` |
 | PUT | `/profile/password` | `{ currentPassword, newPassword }`; signs out other devices |
 | PUT | `/profile/avatar?fileName=` | Raw PNG/JPG body, up to 3 MB |
 | GET | `/notifications` | Adds `unread` |
@@ -73,5 +76,8 @@ Base path `/api`. JSON in and out, dates in ISO 8601 (UTC). Send `Authorization:
 | `/evaluations`, `/activity-logs` | GET |
 | `/reports` | GET; `type=daily\|weekly\|monthly\|student\|phase\|task`, `format=json\|csv\|pdf`, filters |
 | `/settings` | GET, PUT |
+| `/email/overview`, `/email/messages`, `/email/types`, `/email/types/:type/preview` | GET |
+| `/email/settings` | GET, PUT |
+| `/email/check`, `/email/test`, `/email/retry-failed`, `/email/messages/:id/retry`, `/email/jobs/:name/run` | POST; `test` takes `{ to }` |
 
 Feedback fields: `didWell, grammarMistakes, pronunciationMistakes, incorrectSentences, correctedSentences, areasForImprovement, nextAttemptInstructions`. The total is always calculated by the server.

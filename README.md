@@ -43,6 +43,8 @@ Leave `SEED_ADMIN_PASSWORD` and `SEED_STUDENT_PASSWORD` empty to get random pass
 | `npm run db:admin -- <email> <password>` | Set the Super Admin login, for example after a forgotten password |
 | `npm test` | API and workflow tests |
 | `npm run test:e2e` | The 25 acceptance steps in a real browser (Edge) |
+| `npm run test:e2e:pwa` | Installable app, offline screen and rewards in Edge |
+| `npm run test:e2e:email` | Email from click to received message, with a local mail server |
 | `npm run test:e2e:program` | The 20 scenarios of the 90-day program in Edge |
 
 ## Tests
@@ -77,6 +79,8 @@ docs           API · deployment · plan · implementation report
 
 Reports: [Evidence](docs/IMPLEMENTATION_EVIDENCE_REPORT.md) · [Tests](docs/TEST_EVIDENCE.md) · [Gaps and risks](docs/KNOWN_GAPS_AND_RISKS.md) · [Database and API](docs/DATABASE_AND_API_VERIFICATION.md)
 
-Guides: [Curriculum](docs/CURRICULUM_90_DAYS.md) · [90-day assignment](docs/AUTO_ASSIGNMENT.md) · [Backup and restore](docs/BACKUP_AND_RESTORE.md) · [Phone test](docs/PHONE_TEST_STEPS.md)
+Guides: [Installable app and design](docs/PWA_AND_LEARNING_DESIGN.md) · [Curriculum](docs/CURRICULUM_90_DAYS.md) · [90-day assignment](docs/AUTO_ASSIGNMENT.md) · [Backup and restore](docs/BACKUP_AND_RESTORE.md) · [Phone test](docs/PHONE_TEST_STEPS.md)
+
+Email: [How it works](docs/EMAIL_SYSTEM_ARCHITECTURE.md) · [Settings](docs/SMTP_CONFIGURATION.md) · [Which email when](docs/EMAIL_NOTIFICATION_MATRIX.md) · [Cron jobs](docs/CRON_EMAIL_SCHEDULING.md) · [Password links](docs/PASSWORD_RESET_SECURITY.md) · [Test report](docs/EMAIL_DELIVERY_TEST_REPORT.md)
 
 More: [API](docs/API.md) · [Deployment and backups](docs/DEPLOYMENT.md) · [Implementation report](docs/IMPLEMENTATION_REPORT.md)

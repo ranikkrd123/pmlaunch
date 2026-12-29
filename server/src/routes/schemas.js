@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { REPORT_TYPES } from '../services/reports.js';
+import { TYPES as EMAIL_TYPES } from '../services/email/templates.js';
 import { VIDEO_FORMATS } from '../storage/probe.js';
 
 const emptyTo = (value) => (schema) => z.preprocess((v) => (v === '' || v === undefined ? value : v), schema);
@@ -126,3 +127,19 @@ export const settingsBody = z.object({
   allowedVideoFormats: z.array(z.enum(Object.keys(VIDEO_FORMATS))).min(1, 'Choose at least one format'),
   defaultDueDays: count(1, 365), reminderHours: count(1, 168),
 });
+
+// ---- e-mail and password links ----
+const token = z.string().min(20, 'This link is not complete').max(100);
+export const forgotPasswordBody = z.object({ email });
+export const tokenBody = z.object({ token });
+export const resetWithTokenBody = z.object({ token, newPassword: password });
+export const emailPreferencesBody = z.object({ dailyTasks: z.boolean(), reminders: z.boolean(), weeklyReport: z.boolean() });
+export const emailTestBody = z.object({ to: email });
+export const emailQuery = z.object({ ...paging, ...dates, userId, q, status: pick('PENDING', 'SENDING', 'SENT', 'FAILED', 'RETRY_SCHEDULED', 'CANCELLED'), type: pick(...Object.keys(EMAIL_TYPES)) });
+const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Enter a valid time');
+export const emailSettingsBody = z.object({
+  disabledTypes: z.array(z.enum(Object.keys(EMAIL_TYPES))).max(50).transform((l) => l.filter((t) => !EMAIL_TYPES[t].mandatory)),
+  dailyTaskTime: clock, remindBeforeHours: count(0, 168), remindOnDueDate: z.boolean(), dueDateTime: clock,
+  overdueDays: z.array(count(1, 30)).max(5, 'Use at most 5 days').transform((l) => [...new Set(l)].sort((a, b) => a - b)), overdueTime: clock,
+  storageLimitGb: nullable(count(1, 100000).nullable()), storageAlertPercent: count(50, 99),
+}).partial();

@@ -2,6 +2,7 @@ import { Op } from 'sequelize';
 import { AssignmentUser, Day, Enrollment, Question, Submission, SubmissionAnswer, SubmissionFile, Task, Upload, User, sequelize } from '../models/index.js';
 import { conflict, invalid, notFound } from '../utils/errors.js';
 import { audit } from './audit.js';
+import { taskSubmitted } from './email/events.js';
 import { notify, notifyAdmins } from './notifications.js';
 
 export const EDITABLE = ['assigned', 'in_progress', 'overdue', 'revision_required'];
@@ -104,6 +105,7 @@ export const submitTask = (userId, id, input, ctx) => sequelize.transaction(asyn
   await notify(userId, {
     type: 'submission_received', title: 'Submission received', body: task.title, link: `/my-submissions/${draft.id}`, dedupeKey: `received:${draft.id}`,
   }, transaction);
+  await taskSubmitted({ submission: draft, task, student }, transaction);
   await audit(ctx, again ? 'submission.resubmitted' : 'submission.submitted', 'submission', draft.id, { taskId: task.id, submissionNumber: draft.submissionNumber, isLate }, transaction);
   return draft;
 });

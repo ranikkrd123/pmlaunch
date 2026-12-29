@@ -3,6 +3,8 @@ import { AssignmentUser, Enrollment, Program, User, sequelize } from '../models/
 import { zone } from '../utils/dates.js';
 import { badRequest, conflict, notFound } from '../utils/errors.js';
 import { audit } from './audit.js';
+import { programAssigned, studentCreated, welcome } from './email/events.js';
+import { passwordChanged, revokeTokens } from './passwordTokens.js';
 import { hashPassword, revokeSessions } from './auth.js';
 import { avatarUrl } from './media.js';
 import { ROLE } from './notifications.js';
@@ -50,6 +52,8 @@ export async function createUser({ password, enrollments = [], ...input }, ctx) 
     for (const e of enrollments) await createEnrollment(user.id, e, ctx, transaction);
     if (enrollments.length) await syncSchedule({ userId: user.id }, transaction);
     await audit(ctx, 'user.created', 'user', user.id, { email: user.email }, transaction);
+    await studentCreated(user, transaction);
+    for (const e of enrollments) await programAssigned(user.id, e.programId, transaction);
     return findStudent(user.id, transaction);
   });
 }
@@ -60,18 +64,21 @@ export async function updateUser(id, input, ctx) {
     const user = await findStudent(id, transaction);
     const from = user.status;
     await user.update(input, { transaction });
-    if (input.status === 'inactive') await revokeSessions(id, { transaction });
+    if (input.status === 'inactive') { await revokeSessions(id, { transaction }); await revokeTokens(id, transaction); }
+    if (from === 'inactive' && !user.lastLoginAt) await welcome(user, transaction);
     await audit(ctx, from !== user.status ? `user.${user.status === 'active' ? 'activated' : 'deactivated'}` : 'user.updated', 'user', id, null, transaction);
     return user;
   });
 }
 
 export async function resetPassword(id, password, ctx) {
-  await findStudent(id);
+  const user = await findStudent(id);
   const passwordHash = await hashPassword(password);
   await sequelize.transaction(async (transaction) => {
     await User.update({ passwordHash }, { where: { id }, transaction });
     await revokeSessions(id, { transaction });
+    await revokeTokens(id, transaction);
+    await passwordChanged(user, { byAdmin: true }, transaction);
     await audit(ctx, 'user.password_reset', 'user', id, null, transaction);
   });
 }
@@ -100,6 +107,7 @@ export const enroll = (userId, input, ctx) => sequelize.transaction(async (trans
   await createEnrollment(userId, input, ctx, transaction);
   await syncSchedule({ userId }, transaction);
   await audit(ctx, 'enrollment.saved', 'user', userId, input, transaction);
+  await programAssigned(userId, input.programId, transaction);
   return undefined;
 });
 export const unenroll = (userId, programId, ctx) => sequelize.transaction(async (transaction) => {

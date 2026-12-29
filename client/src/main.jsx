@@ -5,6 +5,7 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap-icons/font/bootstrap-icons.min.css';
 import '@fontsource-variable/figtree';
 import './styles.css';
+import './lib/pwa.js';
 import App from './App.jsx';
 import { ToastProvider } from './components/ui.jsx';
 import { AuthProvider } from './lib/auth.jsx';

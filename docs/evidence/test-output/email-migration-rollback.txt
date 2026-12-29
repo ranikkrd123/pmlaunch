@@ -1,0 +1,7 @@
+Only migrations 001-005:
+tables 25 columns 260 015b1c346123
+Applied: 006_email_notifications
+tables 29 columns 303 b5f0603f6fd3
+Rolled back: 006_email_notifications
+After undoing 006:
+tables 25 columns 260 015b1c346123

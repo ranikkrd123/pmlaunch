@@ -28,7 +28,7 @@ export function ToastProvider({ children }) {
     </ToastContext.Provider>
   );
 }
-export const Loading = ({ label = 'Loading' }) => <div className="state" role="status"><span className="spinner-border spinner-border-sm" /> {label}…</div>;
+export const Loading = ({ label = 'Loading' }) => <div className="state" role="status"><span className="dots" aria-hidden="true"><i /><i /><i /></span>{label}…</div>;
 export const ErrorState = ({ error, onRetry }) => (
   <div className="state" role="alert"><Icon name="exclamation-triangle" className="state-icon" /><p>{error?.message ?? 'Something went wrong'}</p>
     {onRetry && <button type="button" className="btn btn-outline-secondary btn-sm" onClick={onRetry}>Try again</button>}</div>
@@ -45,9 +45,25 @@ export function Async({ q, children }) {
 export const PageHeader = ({ title, sub, children }) => (
   <header className="page-header"><div className="min-w-0"><h1>{title}</h1>{sub && <div className="text-secondary">{sub}</div>}</div>{children && <div className="page-actions">{children}</div>}</header>
 );
-export const Card = ({ title, action, children, className = '', flush }) => (
-  <section className={`panel ${className}`}>{title && <div className="panel-head"><h2>{title}</h2>{action}</div>}<div className={flush ? '' : 'panel-body'}>{children}</div></section>
+export const Card = ({ title, icon, action, children, className = '', flush }) => (
+  <section className={`panel ${className}`}>{title && <div className="panel-head">{icon && <span className="ring-icon"><Icon name={icon} /></span>}<h2>{title}</h2>{action}</div>}<div className={flush ? '' : 'panel-body'}>{children}</div></section>
 );
+/** Cream card with one next step. */
+export const GoalCard = ({ title, action, icon = 'cap', children }) => (
+  <section className="goal"><div className="goal-text"><h2>{title}</h2>{children}{action}</div>{icon === 'cap' ? <Cap /> : <Icon name={icon} className="goal-icon" />}</section>
+);
+const Cap = () => (
+  <svg className="goal-art" viewBox="0 0 120 92" aria-hidden="true"><path d="M26 44v26c0 8 15 14 34 14s34-6 34-14V44" fill="#122632" /><path d="M60 6 4 34l56 28 56-28z" fill="#24495d" /><path d="M60 34l42 7v23" fill="none" stroke="#f2a51e" strokeWidth="3" strokeLinecap="round" /><rect x="96" y="62" width="12" height="20" rx="4" fill="#f2a51e" /></svg>
+);
+export function Ring({ value, label }) {
+  const length = 2 * Math.PI * 84;
+  return (
+    <div className="ring" role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin="0" aria-valuemax="100">
+      <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="84" className="ring-track" />{value > 0 && <circle cx="100" cy="100" r="84" className="ring-value" strokeLinecap={value < 5 || value > 95 ? 'butt' : 'round'} strokeDasharray={`${(value / 100) * length} ${length}`} transform="rotate(-90 100 100)" />}</svg>
+      <div><span>{label}</span><b>{value}%</b></div>
+    </div>
+  );
+}
 export const Stat = ({ label, value, note }) => <div className="stat"><div className="stat-label">{label}</div><div className="stat-value">{value ?? '–'}</div>{note && <div className="stat-note">{note}</div>}</div>;
 export const Progress = ({ value, label }) => (
   <div className="progress" role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin="0" aria-valuemax="100"><div className="progress-bar" style={{ width: `${value}%` }} /></div>
@@ -57,6 +73,9 @@ const STATUS = {
   revision_required: ['Revision required', 'arrow-repeat', 'warn'], approved: ['Approved', 'check-circle', 'good'], completed: ['Completed', 'check-circle-fill', 'good'], overdue: ['Overdue', 'exclamation-circle', 'bad'],
   locked: ['Locked', 'lock', 'neutral'], draft: ['Draft', 'pencil', 'neutral'], published: ['Published', 'broadcast', 'good'], archived: ['Archived', 'archive', 'neutral'], active: ['Active', 'check-circle', 'good'],
   inactive: ['Inactive', 'slash-circle', 'neutral'], paused: ['Paused', 'pause-circle', 'warn'], final: ['Final', 'check-circle', 'good'],
+  PENDING: ['Waiting', 'hourglass-split', 'neutral'], SENDING: ['Sending', 'send', 'info'], SENT: ['Accepted', 'check-circle', 'good'], RETRY_SCHEDULED: ['Retry planned', 'arrow-repeat', 'warn'], FAILED: ['Failed', 'x-circle', 'bad'], CANCELLED: ['Not sent', 'slash-circle', 'neutral'],
+  not_configured: ['Not configured', 'exclamation-circle', 'warn'], not_checked: ['Not checked', 'question-circle', 'neutral'], working: ['Working', 'check-circle', 'good'], not_working: ['Not working', 'x-circle', 'bad'],
+  job_ok: ['Finished', 'check-circle', 'good'], job_failed: ['Failed', 'x-circle', 'bad'], job_running: ['Running', 'circle-half', 'info'],
 };
 export const statusLabel = (s) => STATUS[s]?.[0] ?? s;
 export const Status = ({ value }) => { const [label, icon, tone] = STATUS[value] ?? [value, 'circle', 'neutral']; return <span className={`status status-${tone}`}><Icon name={icon} />{label}</span>; };

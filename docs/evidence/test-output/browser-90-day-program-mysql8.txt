@@ -11,7 +11,7 @@ PASS  S11     the approved day counts: 1 of 90, 1.1%
 PASS  S13     the first video still plays for the student; admin 200, other student 404
 PASS  S17     Day 2 opened at 00:00 Asia/Kolkata = 2026-12-29 18:30:00 UTC, three seconds earlier it was locked
 PASS  S6      Day 2 appears without any action by the admin
-PASS  S7      two real restarts (process 21240 > 4380 > 44560); all 90 rows unchanged
+PASS  S7      two real restarts (process 34192 > 16072 > 29828); all 90 rows unchanged
 PASS  S8      the scheduler ran again at each start; no duplicates: {"a":270,"h":90,"e":3,"n":16}
 PASS  S16     Day 10 now opens 19 Jan 2027, 09:00 (Indian time); the change is in the activity log
 PASS  S14     pause for four days: nothing opened, also not after a restart; after resuming Day 3 opens 3 Jan 2027, 00:00

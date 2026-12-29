@@ -37,7 +37,7 @@ const commands = {
     console.log(report);
     console.log(`Ready: ${readyDays} of ${durationDays} days`, problems);
   },
-  // Recovery: there is no e-mail reset, so the server owner can set the admin login here.
+  // Recovery for when e-mail does not work: the server owner can set the admin login here.
   async admin() {
     const { User } = await import('../models/index.js');
     const { hashPassword, revokeSessions } = await import('../services/auth.js');

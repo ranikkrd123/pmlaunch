@@ -11,11 +11,16 @@ Run on 29 December 2026, Windows 11, Node.js 24.19. All tests used separate test
 | 5 | `npm run test:e2e:program`, Edge, MySQL 8.4.7 | 20 + layout | all | 0 | 0 | [file](evidence/test-output/browser-90-day-program-mysql8.txt) |
 | 6 | same, MariaDB 10.4 | 20 + layout | all | 0 | 0 | [file](evidence/test-output/browser-90-day-program-mariadb.txt) |
 | 7 | `npm run test:e2e`, Edge | 25 | 25 | 0 | 0 | [file](evidence/test-output/browser-25-steps.txt) |
+| 7b | `npm run test:e2e:pwa`, Edge | 7 | 7 | 0 | 0 | [file](evidence/test-output/browser-pwa.txt) |
 | 8 | `npm audit`, server and client | – | 0 vulnerabilities | – | – | [file](evidence/test-output/npm-audit.txt) |
 | 9 | Upgrade and rollback on a copy of the live database | – | schema after rollback identical | – | – | [file](evidence/test-output/upgrade-and-rollback-rehearsal.txt) |
 | 10 | Backup and restore with videos | 26 tables, 2 videos | all identical | 0 | – | [file](evidence/test-output/backup-and-restore.txt) |
 
-The three skipped tests in runs 2 and 3 need an S3 server. They passed in run 4. Run 4 ended a few minutes before runs 2 and 3; no code changed in between.
+Email was added later and has its own report: [EMAIL_DELIVERY_TEST_REPORT.md](EMAIL_DELIVERY_TEST_REPORT.md). With it the API suite has 95 tests: 92 passed, 3 skipped. Runs 5, 7 and 7b were repeated.
+
+The three skipped tests in runs 2 and 3 need an S3 server. They passed in run 4.
+
+Runs 2, 3, 5, 7 and 7b were repeated after the new design and the installable app were added. Runs 4 and 6 are from before that.
 
 ## The 20 scenarios
 

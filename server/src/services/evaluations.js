@@ -1,6 +1,7 @@
 import { AssignmentUser, Criterion, Evaluation, EvaluationScore, FEEDBACK_FIELDS, Feedback, Submission, Task, sequelize } from '../models/index.js';
 import { conflict, invalid, notFound } from '../utils/errors.js';
 import { audit } from './audit.js';
+import { taskReviewed } from './email/events.js';
 import { notify } from './notifications.js';
 
 const round = (n) => Math.round(n * 100) / 100;
@@ -91,6 +92,7 @@ export const evaluate = (id, { scores, feedback: input, decision, revisionDueAt 
   await notify(submission.userId, approved
     ? { type: 'approved', title: 'Task approved', body: task.title, link, dedupeKey: `approved:${id}` }
     : { type: 'revision', title: 'Revision requested', body: task.title, link: `/my-tasks/${row.id}`, dedupeKey: `revision:${id}` }, transaction);
+  await taskReviewed({ submission, row, task, evaluation, feedback, approved }, transaction);
 });
 
 /** Corrects a finished evaluation by adding a new version. The decision does not change. */

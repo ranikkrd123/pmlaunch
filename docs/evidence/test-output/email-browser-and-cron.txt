@@ -1,0 +1,11 @@
+PASS  welcome and administrator mail arrive over TLS within seconds, without a password
+PASS  the student sets a password from the mail and signs in; the token leaves the address bar
+PASS  the student switches the weekly report off and the choice is kept
+PASS  forgotten password works, the link works once, the old session ends, and the link is not stored on the device
+PASS  the app was killed before sending; the cron script finished the work while the app was off
+PASS  eight more cron runs, seven at once: no message was sent twice (9 messages so far)
+PASS  administrator pages: check, test mail, history with filters, preview, switches, schedule; all fit a phone
+PASS  24 templates fit a 360 px wide screen
+PASS  no password or link in any log line, no page errors
+Done: 10 messages received locally
+exit 0

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Async, Card, Confirm, FormError, Icon, PageHeader, Progress, Status, VideoPlayer, useAction, useToast } from '../../components/ui.jsx';
+import { celebrate } from '../../components/play.jsx';
 import { EvaluationResult } from '../../components/work.jsx';
 import { api, errorInfo, openFile } from '../../lib/api.js';
 import { SUBMISSION_TYPES, bytes, dateTime, duration, durationRange } from '../../lib/format.js';
@@ -103,7 +104,7 @@ function Work({ t, reload }) {
       await chain.current.catch(() => {});
       const { data } = await api.post(`/student/tasks/${t.id}/submit`, body());
       setSaved({ state: 'saved' });
-      toast('Submitted. Your trainer has been notified.');
+      celebrate({ title: 'Great work!', text: 'Submitted. Your trainer has been notified.' });
       navigate(`/my-submissions/${data.submissionId}`);
     } catch (e) { finished.current = false; if (errorInfo(e).status === 409) reload(); throw e; }
   });
