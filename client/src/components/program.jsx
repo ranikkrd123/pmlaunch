@@ -82,7 +82,7 @@ function AssignDialog({ programId, userId, days, onClose }) {
     navigate(`/admin/users/${student}/programs/${program}`);
   };
   return (
-    <FormModal title={`Assign Complete ${days}-Day Program`} saveLabel="Assign all days" initial={{ programId: '', userId: '', ...newPlan() }} onClose={onClose} onSave={save}>
+    <FormModal title={`Assign Complete ${days}-Day Program`} saveLabel="Assign all days" ready={Boolean(programId || programs.length)} initial={{ programId: '', userId: '', ...newPlan() }} onClose={onClose} onSave={save}>
       {(f) => (
         <>
           {!programId && <Field label="Program" options={programs} {...f.bind('programId')} value={f.values.programId || programs[0]?.value || ''} />}

@@ -18,7 +18,7 @@ export default function Notifications() {
   return (
     <>
       <PageHeader title="Notifications" sub={q.data && `${q.data.unread} unread`}>
-        <button type="button" className="btn btn-outline-secondary" disabled={busy || !q.data?.unread} onClick={() => run(async () => { await api.post('/notifications/read-all'); q.reload(); }, 'All marked as read')}>Mark all as read</button>
+        <button type="button" className="btn btn-outline-secondary" disabled={busy || !q.data?.unread} onClick={() => run(async () => { await api.post('/notifications/read-all'); window.dispatchEvent(new Event('notices-read')); q.reload(); }, 'All marked as read')}>Mark all as read</button>
       </PageHeader>
       <div className="tabs-row" role="group" aria-label="Show">{[['', 'All'], ['true', 'Unread']].map(([v, label]) => <button key={v} type="button" className={`btn btn-sm ${(filters.unread ?? '') === v ? 'btn-primary' : 'btn-light'}`} aria-pressed={(filters.unread ?? '') === v} onClick={() => setFilter({ unread: v })}>{label}</button>)}</div>
       <Card flush><Async q={q}>{(d) => (d.items.length ? (

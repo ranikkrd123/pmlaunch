@@ -83,4 +83,6 @@ Guides: [Installable app and design](docs/PWA_AND_LEARNING_DESIGN.md) · [Curric
 
 Email: [How it works](docs/EMAIL_SYSTEM_ARCHITECTURE.md) · [Settings](docs/SMTP_CONFIGURATION.md) · [Which email when](docs/EMAIL_NOTIFICATION_MATRIX.md) · [Cron jobs](docs/CRON_EMAIL_SCHEDULING.md) · [Password links](docs/PASSWORD_RESET_SECURITY.md) · [Test report](docs/EMAIL_DELIVERY_TEST_REPORT.md)
 
+Phase 4: [Overview](docs/PHASE_4_IMPLEMENTATION_REPORT.md) · [Notifications](docs/NOTIFICATION_SYSTEM_REPORT.md) · [Analytics, review, weekly reports](docs/PERFORMANCE_ANALYTICS_REPORT.md) · [Final assessment](docs/FINAL_ASSESSMENT_REPORT.md) · [Certificates](docs/CERTIFICATE_SYSTEM_REPORT.md) · [Tests](docs/PHASE_4_TEST_REPORT.md)
+
 More: [API](docs/API.md) · [Deployment and backups](docs/DEPLOYMENT.md) · [Implementation report](docs/IMPLEMENTATION_REPORT.md)

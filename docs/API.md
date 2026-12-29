@@ -75,9 +75,27 @@ Base path `/api`. JSON in and out, dates in ISO 8601 (UTC). Send `Authorization:
 | `/submissions/:id/evaluation/amend` | POST `{ scores: [{ scoreId, marks }], feedback, reason }` |
 | `/evaluations`, `/activity-logs` | GET |
 | `/reports` | GET; `type=daily\|weekly\|monthly\|student\|phase\|task`, `format=json\|csv\|pdf`, filters |
+| `/submissions?view=pending\|revision\|approved`, `/review-summary` | GET; one tab of the review page, and the number in each tab |
+| `/submissions/:id/log` | GET; audit history of all attempts of this work |
+| `/weekly-reports`, `/weekly-reports/:id?format=json\|csv\|pdf` | GET |
+| `/programs/:id/assessment` | GET; POST adds the final assessment, 409 if there is one |
+| `/programs/:id/completion-rules` | PUT `{ opensWhen, minTrainingAverage, minAssessmentAverage, assessmentWeight, signatoryName }` |
+| `/assessment-parts/:taskId` | PUT `{ isMandatory, passingMarks }` |
+| `/users/:id/programs/:programId/completion` | GET; all conditions for the certificate |
+| `/certificates` | GET; POST `{ userId, programId }`, 409 `NOT_ELIGIBLE` if a condition is open |
+| `/certificates/:id/pdf`, `/certificates/:id/revoke` | GET; POST `{ reason }` |
 | `/settings` | GET, PUT |
 | `/email/overview`, `/email/messages`, `/email/types`, `/email/types/:type/preview` | GET |
 | `/email/settings` | GET, PUT |
 | `/email/check`, `/email/test`, `/email/retry-failed`, `/email/messages/:id/retry`, `/email/jobs/:name/run` | POST; `test` takes `{ to }` |
 
 Feedback fields: `didWell, grammarMistakes, pronunciationMistakes, incorrectSentences, correctedSentences, areasForImprovement, nextAttemptInstructions`. The total is always calculated by the server.
+
+## Added in Phase 4
+
+| Address | Who | Method |
+|---|---|---|
+| `/api/student/assessment`, `/api/student/certificates`, `/api/student/certificates/:id/pdf` | Student, own data | GET |
+| `/api/student/weekly-reports`, `/api/student/weekly-reports/:id?format=` | Student, own data | GET |
+| `/api/notifications?unread=true`, `/api/notifications/preferences` | Signed in, own data | GET; preferences also PUT `{ key, inApp?, email? }` |
+| `/api/certificates/:number` | Everyone, limited to 60 in 15 minutes | GET; no email address, marks or account data |

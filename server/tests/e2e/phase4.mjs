@@ -7,7 +7,8 @@ import path from 'node:path';
 import { chromium } from 'playwright-core';
 
 const { E2E_URL: base, E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD, E2E_SHOTS, E2E_BROWSER = 'msedge' } = process.env;
-const pass = (text) => console.log(`PASS  ${text}`);
+const started = Date.now();
+const pass = (text) => console.log(`PASS  ${text} (${Math.round((Date.now() - started) / 1000)} s)`);
 const call = async (token, method, url, body, raw) => {
   const r = await fetch(`${base}/api${url}`, { method, headers: { 'Content-Type': raw ? 'application/octet-stream' : 'application/json', ...(token && { Authorization: `Bearer ${token}` }) }, body: raw ?? (body && JSON.stringify(body)) });
   assert.ok(r.ok, `${method} ${url}: ${r.status} ${await r.clone().text()}`);
@@ -155,7 +156,7 @@ try {
   // ---- choices and dashboard ----
   await student.goto(`${base}/notifications`); await student.getByLabel('Deadline reminders: in the app').click(); await student.getByText('Choice saved').first().waitFor();
   await student.reload(); await student.getByLabel('Deadline reminders: in the app').waitFor(); assert.equal(await student.getByLabel('Deadline reminders: in the app').isChecked(), false); assert.ok(await student.getByLabel('Deadline reminders: email').isChecked());
-  await student.getByRole('button', { name: 'Mark all as read' }).click(); await student.getByRole('button', { name: 'Unread', exact: true }).click(); await student.getByText('You have read everything').waitFor(); await check(student, 'notifications');
+  await student.getByRole('button', { name: 'Mark all as read' }).click(); await student.getByRole('button', { name: 'Unread', exact: true }).click(); await student.getByText('You have read everything').waitFor(); await student.getByLabel('Notifications, 0 unread').waitFor(); await check(student, 'notifications');
   await admin.goto(`${base}/admin/dashboard`); await admin.getByText('Finished the program').waitFor(); await check(admin, 'dashboard');
   const small = await admin.context().newPage(); await small.setViewportSize({ width: 390, height: 844 });
   for (const [url, name] of [['dashboard', 'dashboard'], ['submissions?tab=all', 'submissions'], [`programs/${programId}/assessment`, 'assessment'], [`users/${user.id}/programs/${programId}/completion`, 'completion'], ['certificates', 'certificates'], ['weekly-reports', 'weekly-reports'], [`users/${user.id}`, 'user'], ['notifications', 'notifications'], ['email?tab=settings', 'email']]) { await small.goto(`${base}/admin/${url}`); await small.locator('#main h1').first().waitFor(); await check(small, `phone-${name}`); }
@@ -164,7 +165,8 @@ try {
   problems.push(e.stack ?? String(e));
   for (const [i, c] of browser.contexts().entries()) for (const p of c.pages()) if (E2E_SHOTS) await p.screenshot({ path: path.join(E2E_SHOTS, `failure-${i}.png`) }).catch(() => {});
 } finally {
-  await browser.close();
+  await Promise.race([browser.close(), new Promise((d) => { setTimeout(d, 5000); })]); // Edge sometimes hangs here
 }
 if (problems.length) { console.error([...new Set(problems)].join('\n')); process.exit(1); }
 console.log('All Phase 4 browser checks passed');
+process.exit(0);

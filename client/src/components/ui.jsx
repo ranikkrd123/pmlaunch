@@ -138,14 +138,14 @@ export const SubmitButton = ({ busy, children, className = 'btn btn-primary', ..
 export const FormError = ({ message }) => (message ? <div className="alert alert-danger py-2" role="alert">{message}</div> : null);
 
 /** Dialog with a form. `onSave(values)` may throw; the server's messages are shown next to the fields. */
-export function FormModal({ title, initial, onSave, onClose, saveLabel = 'Save', size, children }) {
+export function FormModal({ title, initial, onSave, onClose, saveLabel = 'Save', size, ready = true, children }) {
   const form = useForm(initial);
   return (
     <Modal show onHide={() => !form.busy && onClose()} centered size={size} backdrop="static" aria-labelledby="modal-title">
       <form noValidate onSubmit={(e) => { e.preventDefault(); form.submit(async (v) => { await onSave(v); onClose(); }); }}>
         <Modal.Header closeButton><Modal.Title id="modal-title" as="h2">{title}</Modal.Title></Modal.Header>
         <Modal.Body><FormError message={form.message} />{children(form)}</Modal.Body>
-        <Modal.Footer><button type="button" className="btn btn-light" onClick={onClose} disabled={form.busy}>Cancel</button><SubmitButton busy={form.busy}>{saveLabel}</SubmitButton></Modal.Footer>
+        <Modal.Footer><button type="button" className="btn btn-light" onClick={onClose} disabled={form.busy}>Cancel</button><SubmitButton busy={form.busy} disabled={form.busy || !ready}>{saveLabel}</SubmitButton></Modal.Footer>
       </form>
     </Modal>
   );

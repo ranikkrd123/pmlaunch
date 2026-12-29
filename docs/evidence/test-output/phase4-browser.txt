@@ -1,0 +1,7 @@
+PASS  review page: tabs, filters, preview, revision, audit history, next submission, kept versions (8 s)
+PASS  progress page and weekly report with PDF and CSV (15 s)
+PASS  final assessment: added, own passing marks, opened by itself, not approved below the passing marks (29 s)
+PASS  certificate: approved by the administrator, downloaded, checked without an account, withdrawn (40 s)
+PASS  choices are kept; dashboard and all new admin pages fit a phone (56 s)
+All Phase 4 browser checks passed
+exit 0

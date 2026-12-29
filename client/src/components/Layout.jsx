@@ -38,6 +38,7 @@ function Bell({ base, notices }) {
   const { reload } = q;
   useEffect(() => { reload(); }, [pathname, notices, reload]);
   useEffect(() => { const t = setInterval(() => document.visibilityState === 'visible' && reload(), 60_000); return () => clearInterval(t); }, [reload]);
+  useEffect(() => { window.addEventListener('notices-read', reload); return () => window.removeEventListener('notices-read', reload); }, [reload]);
   const unread = q.data?.unread ?? 0;
   const open = async (n) => { if (!n.readAt) await api.post(`/notifications/${n.id}/read`).catch(() => {}); reload(); if (n.link) navigate(n.link); };
   return (
