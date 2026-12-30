@@ -132,7 +132,7 @@ export const uploadId = z.object({ id: z.uuid() });
 export const partParams = z.object({ id: z.uuid(), part: z.coerce.number().int().positive() });
 
 export const settingsBody = z.object({
-  platformName: text(60, 'Name'), maxVideoMb: count(1, 100000), maxDocumentMb: count(1, 1000),
+  platformName: text(60, 'Name'), maxVideoMb: nullable(count(1, 10_000_000).nullable()), maxDocumentMb: nullable(count(1, 10_000_000).nullable()),
   allowedVideoFormats: z.array(z.enum(Object.keys(VIDEO_FORMATS))).min(1, 'Choose at least one format'),
   defaultDueDays: count(1, 365), reminderHours: count(1, 168),
 });

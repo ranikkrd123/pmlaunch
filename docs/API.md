@@ -43,9 +43,9 @@ Base path `/api`. JSON in and out, dates in ISO 8601 (UTC). Send `Authorization:
 ### Uploads
 1. `POST /student/uploads` `{ taskId, kind: "video"|"document", fileName, size }` → `{ id, chunkSize, partCount, receivedParts }`
 2. `PUT /student/uploads/:id/parts/:n` raw bytes. Every part is `chunkSize` long except the last. Repeating a part is safe.
-3. `POST /student/uploads/:id/complete` `{ durationSeconds? }`. The server joins the parts, checks size and content, then attaches the file.
+3. `POST /student/uploads/:id/complete` `{ durationSeconds? }`. The server checks size and content, then attaches the file.
 
-`GET /student/uploads/:id` lists the received parts for resuming; `DELETE` cancels.
+`GET /student/uploads/:id` lists the received parts for resuming; `DELETE` cancels. Opening an upload for the same video (name and size) again returns the unfinished one with its received parts. On tasks with one video, another file replaces the unfinished one. An upload expires 48 hours after the last part.
 
 ## Admin (`/admin`)
 | Path | Methods and notes |

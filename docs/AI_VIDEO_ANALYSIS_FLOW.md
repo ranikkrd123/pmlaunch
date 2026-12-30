@@ -49,4 +49,5 @@ AI feedback changes no marks, no status and no progress. The trainer sees it on 
 - The function is off, or off for this program
 - The submission has no video
 - The videos are longer than the limit (15 minutes in total at the start)
+- A video is larger than 2 GB, the [limit of Google](https://aistudio.google.com/docs/files) for one file
 - The daily limit is reached. The student can ask for it later on the submission page

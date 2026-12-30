@@ -64,7 +64,58 @@ test('oversized files are refused before and during upload', async () => {
   // Declaring a small size and sending more does not work either.
   const small = ok(await s.student.post('/student/uploads', { taskId: s.assignmentId, kind: 'video', fileName: 'a.mp4', size: 1000 }), 201);
   expect((await s.student.raw('put', `/student/uploads/${small.id}/parts/1`, fixture('valid.mp4'))).status).toBe(400);
-  expect((await s.student.raw('put', `/student/uploads/${small.id}/parts/1`, Buffer.alloc(1.5 * 1024 * 1024))).status).toBe(413);
+  expect((await s.student.raw('put', `/student/uploads/${small.id}/parts/1`, Buffer.alloc(8.5 * 1024 * 1024))).status).toBe(413);
+});
+const begin = (fileName, size, kind = 'video') => s.student.post('/student/uploads', { taskId: s.assignmentId, kind, fileName, size });
+const part = (init, n, content) => s.student.raw('put', `/student/uploads/${init.id}/parts/${n}`, content.subarray((n - 1) * init.chunkSize, n * init.chunkSize));
+test('without a limit in the settings any size is accepted', async () => {
+  const { MAX_VIDEO_MB, MAX_DOCUMENT_MB } = env;
+  try {
+    Object.assign(env, { MAX_VIDEO_MB: 0, MAX_DOCUMENT_MB: 0 });
+    const settings = ok(await admin.get('/admin/settings'));
+    expect([settings.maxVideoMb, settings.limits.maxVideoMb, settings.maxDocumentMb]).toEqual([null, null, null]);
+    expect(ok(await s.student.get(`/student/tasks/${s.assignmentId}`)).limits.maxVideoMb).toBe(null);
+    const size = 50 * 1024 ** 3;
+    expect(ok(await begin('fifty-gb.mp4', size), 201)).toMatchObject({ totalSize: size, partCount: size / 1024 ** 2 });
+    ok(await begin('large.pdf', size, 'document'), 201);
+    const { limits, storage, timezone, ...rest } = settings;
+    ok(await admin.put('/admin/settings', { ...rest, maxVideoMb: 3 })); expect((await begin('a.mp4', 4 * 1024 ** 2)).status).toBe(422);
+    ok(await admin.put('/admin/settings', { ...rest, maxVideoMb: '' })); ok(await begin('a.mp4', 4 * 1024 ** 2), 201); // empty = no limit
+  } finally { Object.assign(env, { MAX_VIDEO_MB, MAX_DOCUMENT_MB }); }
+});
+test('choosing the same video again continues it, another video replaces the unfinished one', async () => {
+  const video = paddedMp4(2.5 * 1024 * 1024);
+  const first = ok(await begin('phone.mp4', video.length), 201);
+  ok(await part(first, 1, video), 204);
+  const again = ok(await begin('phone.mp4', video.length), 201);
+  expect([again.id, again.receivedParts]).toEqual([first.id, [1]]);
+  const other = ok(await begin('other.mp4', video.length), 201);
+  expect(other.id).not.toBe(first.id);
+  expect((await Upload.findByPk(first.id)).status).toBe('cancelled');
+  if (env.STORAGE_DRIVER === 'local') await expect(fs.access(path.join(env.storageRoot, 'tmp', first.id))).rejects.toThrow();
+  for (const n of [3, 1, 2]) ok(await part(other, n, video), 204);
+  ok(await s.student.post(`/student/uploads/${other.id}/complete`, {}));
+  ok(await s.student.post(`/student/tasks/${s.assignmentId}/submit`, {}), 201); // nothing blocks the submission any more
+});
+test.skipIf(process.env.TEST_S3_ENDPOINT)('uploads that began with the earlier version can be finished', async () => {
+  const video = paddedMp4(2.5 * 1024 * 1024);
+  const init = ok(await begin('old.mp4', video.length), 201);
+  await fs.rm(path.join(env.storageRoot, 'tmp', init.id, 'data')); // the earlier version wrote one file per part
+  for (const n of [1, 2, 3]) ok(await part(init, n, video), 204);
+  const file = ok(await s.student.post(`/student/uploads/${init.id}/complete`, {}));
+  expect((await buffered(ok(await s.student.get(`/files/${file.id}/url`)).url)).body.equals(video)).toBe(true);
+});
+test.skipIf(process.env.TEST_S3_ENDPOINT)('an upload stays open while parts arrive, and a full disk is named', async () => {
+  const video = paddedMp4(1.5 * 1024 * 1024);
+  const init = ok(await begin('slow.mp4', video.length), 201);
+  await Upload.update({ expiresAt: new Date(Date.now() + 60_000) }, { where: { id: init.id } });
+  ok(await part(init, 1, video), 204);
+  expect((await Upload.findByPk(init.id)).expiresAt.getTime()).toBeGreaterThan(Date.now() + 47 * 3600_000);
+  const quiet = vi.spyOn(console, 'error').mockImplementation(() => {}); const open = fs.open;
+  const broken = vi.spyOn(fs, 'open').mockImplementation(async (...a) => { const f = await open(...a); f.write = async () => { throw Object.assign(new Error('full'), { code: 'EDQUOT' }); }; return f; });
+  const res = await part(init, 2, video); broken.mockRestore(); quiet.mockRestore();
+  expect([res.status, res.body.error.code]).toEqual([507, 'STORAGE_FULL']);
+  ok(await part(init, 2, video), 204); ok(await s.student.post(`/student/uploads/${init.id}/complete`, {}));
 });
 test('the admin limit applies', async () => {
   const settings = ok(await admin.get('/admin/settings'));

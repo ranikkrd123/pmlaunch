@@ -142,7 +142,7 @@ function Uploader({ t, kind, title, formats, maxMb, onBusy, reload, single }) {
   const send = async (file) => {
     const ext = file.name.split('.').pop().toLowerCase();
     if (!formats.includes(ext)) return setJob({ file, error: `This file type is not allowed. Use ${formats.join(', ').toUpperCase()}.`, final: true });
-    if (file.size > maxMb * 1048576) return setJob({ file, error: `This file is ${bytes(file.size)}. The limit is ${maxMb} MB.`, final: true });
+    if (maxMb && file.size > maxMb * 1048576) return setJob({ file, error: `This file is ${bytes(file.size)}. The limit is ${maxMb} MB.`, final: true });
     if (!file.size) return setJob({ file, error: 'This file is empty.', final: true });
     setJob({ file, percent: 0, phase: 'uploading' });
     onBusy(1);
@@ -173,13 +173,13 @@ function Uploader({ t, kind, title, formats, maxMb, onBusy, reload, single }) {
               {single && !job && <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => picker.current.click()}>Replace</button>}
               <button type="button" className="btn btn-light btn-sm" aria-label={`Remove ${f.originalName}`} disabled={busy || Boolean(job)} onClick={() => run(async () => { await api.delete(`/student/files/${f.id}`); reload(); }, 'File removed')}><Icon name="trash" /></button></div></div>
         ))}
-        {job && !job.error && <div><div className="d-flex justify-content-between gap-2 mb-1"><span className="text-truncate">{job.phase === 'checking' ? 'Checking the file…' : job.file.name}</span><b>{job.percent}%</b></div><Progress value={job.percent} label="Upload progress" /><div className="d-flex justify-content-between align-items-center mt-2"><small className="text-secondary">{bytes(job.file.size)}. Keep this page open.</small>{job.phase !== 'checking' && <button type="button" className="btn btn-outline-secondary btn-sm" onClick={cancel}>Cancel</button>}</div></div>}
+        {job && !job.error && <div><div className="d-flex justify-content-between gap-2 mb-1"><span className="text-truncate">{job.phase === 'checking' ? 'Checking the file…' : job.file.name}</span><b>{job.percent}%</b></div><Progress value={job.percent} label="Upload progress" /><div className="d-flex justify-content-between align-items-center mt-2"><small className="text-secondary">{bytes(job.file.size)}. {job.phase === 'waiting' ? 'Connection lost. It continues by itself.' : 'Keep this page open.'}</small>{job.phase !== 'checking' && <button type="button" className="btn btn-outline-secondary btn-sm" onClick={cancel}>Cancel</button>}</div></div>}
         {job?.error && <div className="alert alert-danger mb-0" role="alert"><div className="fw-semibold text-break">{job.file.name}</div><p className="mb-2">{job.error}</p>{!job.final && <button type="button" className="btn btn-primary btn-sm me-2" onClick={() => send(job.file)}>Try again</button>}<button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setJob(null)}>{job.final ? 'Choose another file' : 'Close'}</button></div>}
         {!job && pending.map((u) => <div key={u.id} className="alert alert-warning mb-0"><b className="text-break">{u.originalName}</b> was not finished. Choose the same file again to continue, or <button type="button" className="btn btn-link p-0 align-baseline" disabled={busy} onClick={() => run(async () => { await api.delete(`/student/uploads/${u.id}`); reload(); }, 'Upload cancelled')}>discard it</button>.</div>)}
         {showPicker && (
           <div className={`drop ${over ? 'over' : ''}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); const f = e.dataTransfer.files[0]; if (f) send(f); }}>
             <div className="d-flex flex-wrap gap-2 justify-content-center mb-2"><button type="button" className="btn btn-outline-secondary" onClick={() => picker.current.click()}><Icon name="upload" /> {kind === 'video' ? 'Choose video' : 'Choose file'}</button>{kind === 'video' && isTouch && <button type="button" className="btn btn-outline-secondary" onClick={() => camera.current.click()}><Icon name="camera-video" /> Record now</button>}</div>
-            <small className="text-secondary">{formats.join(', ').toUpperCase()}, up to {maxMb} MB{!isTouch && '. You can also drop a file here.'}</small></div>
+            <small className="text-secondary">{formats.join(', ').toUpperCase()}, {maxMb ? `up to ${maxMb} MB` : 'any size'}{!isTouch && '. You can also drop a file here.'}</small></div>
         )}
       </div>
     </Card>

@@ -107,6 +107,10 @@ The 429 names the cause: the key belongs to a project on the free tier, with 20 
 
 Sign-in, daily tasks, uploads, submissions, evaluation, revisions, progress and notifications are part of the older suites above. A separate test checks that AI never changes marks or status.
 
+## After merging the unlimited uploads
+
+On 30 December 2026 the upload change of `main` was merged into this branch and everything ran again: 150 server tests passed on MySQL 8.4 (3 skipped, they need S3), and all seven browser suites passed at the first try. New: a video above 2 GB, the limit of Google for one file, is submitted normally but gets no AI feedback. Video feedback with the real Gemini could still not be tested, because the key still belongs to the free tier.
+
 ## Runs that failed first
 
 - **90-day program:** twice the server needed longer than the 10 seconds allowed by the test, while other suites ran on the same computer. Restarts took about 5 seconds when measured, and the suite then passed. The test now waits up to 30 seconds.

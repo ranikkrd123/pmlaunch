@@ -32,9 +32,9 @@ const schema = z.object({
   BCRYPT_ROUNDS: int(12),
   STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
   LOCAL_STORAGE_PATH: z.string().default('./storage'),
-  MAX_VIDEO_MB: int(1024),
-  MAX_DOCUMENT_MB: int(25),
-  UPLOAD_CHUNK_MB: int(8),
+  MAX_VIDEO_MB: int(0), // 0 = no limit
+  MAX_DOCUMENT_MB: int(0), // 0 = no limit
+  UPLOAD_CHUNK_MB: int(0), // 0 = the best size for the storage
   PLAYBACK_URL_MINUTES: int(30),
   S3_BUCKET: z.string().default(''),
   S3_REGION: z.string().default('auto'),
@@ -78,6 +78,7 @@ env.isTest = env.NODE_ENV === 'test';
 env.appUrl = (env.APP_URL || env.CLIENT_ORIGIN.split(',')[0]).trim().replace(/\/+$/, '');
 env.mailReady = Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASS);
 env.aiReady = Boolean(env.GEMINI_API_KEY);
+env.UPLOAD_CHUNK_MB ||= env.STORAGE_DRIVER === 's3' ? 8 : 2; // small parts get through slow mobile connections; S3 takes no part below 5 MB
 env.storageRoot = path.resolve(SERVER_ROOT, env.LOCAL_STORAGE_PATH);
 
 if (env.isProd && !env.GEMINI_API_URL.startsWith('https://')) throw new Error('GEMINI_API_URL must use https in production');

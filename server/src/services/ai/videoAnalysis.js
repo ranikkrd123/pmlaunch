@@ -15,10 +15,12 @@ import { RETENTION_DAYS, expiryFrom } from './retention.js';
 import { groundMistakes, videoShape } from './shapes.js';
 import { recordUsage, today } from './usage.js';
 
+const MAX_BYTES = 2 * 1024 ** 3; // per file, limit of the Gemini Files API
 const REASONS = {
   age: AGE_TEXT, expired: `This AI feedback was deleted after ${RETENTION_DAYS} days.`,
   off: 'AI feedback is switched off at the moment.', no_video: 'AI feedback is made for videos. This submission has none.',
   too_long: (m) => `AI feedback works for videos of up to ${m} minutes in total.`, own_limit: 'You have reached the AI feedback limit for today. You can ask for it again tomorrow.',
+  too_large: 'AI feedback works for videos of up to 2 GB. Your trainer still sees this one.',
   total_limit: 'The AI feedback limit for today is reached. You can ask for it again tomorrow.',
 };
 const MIME = { 'video/quicktime': 'video/mov' }; // the name Google uses
@@ -31,6 +33,7 @@ async function obstacle(submission, transaction) {
   const videos = submission.files.filter((f) => f.kind === 'video');
   if (!videos.length) return ['no_video'];
   if (videos.reduce((n, f) => n + Number(f.durationSeconds ?? 0), 0) > ai.maxVideoMinutes * 60) return ['too_long', ai.maxVideoMinutes];
+  if (videos.some((f) => Number(f.sizeBytes) > MAX_BYTES)) return ['too_large'];
   if (await AiAnalysis.count({ where: { userId: submission.userId, createdAt: today() }, transaction }) >= ai.videosPerStudentPerDay) return ['own_limit'];
   if (await AiAnalysis.count({ where: { createdAt: today() }, transaction }) >= ai.videosPerDay) return ['total_limit'];
   return null;

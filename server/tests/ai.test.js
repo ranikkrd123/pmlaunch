@@ -200,6 +200,14 @@ describe('video feedback', () => {
     expect((await admin.get('/student/ai/overview')).status).toBe(403);
   });
 
+  test('a video above the 2 GB that Google takes gets no AI feedback, but is submitted', async () => {
+    const s = await learner(); ok(await upload(s.student, s.assignmentId, fixture('valid.mp4'), 'answer.mp4'));
+    await SubmissionFile.update({ sizeBytes: 2 * 1024 ** 3 + 1 }, { where: { userId: s.student.user.id } }); // only the noted size, without a real file of 2 GB
+    const id = ok(await s.student.post(`/student/tasks/${s.assignmentId}/submit`, {}), 201).submissionId;
+    expect(await AiAnalysis.count({ where: { submissionId: id } })).toBe(0);
+    const res = await s.student.post(`/student/ai/submissions/${id}/analysis`, {});
+    expect([res.status, res.body.error.code]).toEqual([409, 'AI_NOT_POSSIBLE']); expect(res.body.error.message).toContain('2 GB');
+  });
   test('limits: videos per day, length, program switch; a submission always goes through', async () => {
     const s = await learner(); ok(await on({ videosPerStudentPerDay: 1 }));
     await send(s); const t = ok(await s.student.get('/student/tasks?pageSize=50')).items.find((x) => x.task.title === 'Talking at the office');
