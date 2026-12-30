@@ -17,8 +17,19 @@ New column: `training_programs.ai_enabled`, on for every program. It has no effe
 
 Limits and switches are in the existing `settings` table under `ai`.
 
+## Added by migration 010
+
+| Where | What |
+|---|---|
+| `ai_eligibility` | New table: date of birth, way of checking, who and when. Only for students whose age was checked |
+| `ai_video_analyses` | `expires_at`, `remote_files` (copies at Google that still have to be deleted), state `expired` |
+| `ai_coach_sessions` | `expires_at`, report state `expired` |
+
+Going back one step removes all age checks and expiry dates.
+
 ## Deleting
 
+- After 90 days: see [Deletion after 90 days](AI_DATA_RETENTION.md)
 - Deleting an analysis or a conversation also deletes its transcript, corrections and advice. Usage numbers stay.
 - A submission or user with AI rows cannot be removed from the database by accident.
 

@@ -24,6 +24,8 @@ The browser never talks to Google. The key stays on the server.
 | Queue and repeat after failure | `services/ai/queue.js` |
 | Daily limits and usage | `services/ai/usage.js` |
 | Error codes and safe texts | `services/ai/errors.js` |
+| Age check | `services/ai/eligibility.js` |
+| Deletion after 90 days | `services/ai/retention.js` |
 | Data for the pages | `services/ai/views.js` |
 | Addresses of the API | `server/src/routes/ai.js` |
 | Microphone and loudspeaker | `client/src/lib/voice.js`, `client/public/mic-worklet.js` |
@@ -48,8 +50,14 @@ The defaults stand in one place, `server/src/config/env.js`. Restart the server 
 
 Both names were chosen from Google's [model list](https://aistudio.google.com/docs/models) in December 2026.
 
-- [`gemini-helium`](https://aistudio.google.com/docs/models/gemini-helium) is a stable model. It reads video with sound and returns JSON in a given form.
-- `gemini-live-1` is made for [live conversations](https://aistudio.google.com/docs/live-api/capabilities) with sound in and out.
+| Model | Google's status | API method | No shutdown date announced |
+|---|---|---|---|
+| [`gemini-helium`](https://aistudio.google.com/docs/models/gemini-helium) | Stable, since 18 December 2026 | `generateContent`, Files API | yes |
+| [`gemini-live-1`](https://aistudio.google.com/docs/models/gemini-live-1) | Stable, since 16 December 2026 | `BidiGenerateContent` (WebSocket) | yes |
+
+Checked in Google's documentation on 30 December 2026. Google's pages show `gemini-helium` only with the Interactions API and do not say in words that it works with `generateContent`. **Check connection** therefore asks Google which methods the key may use with each model and reports an error if one is missing.
+
+No Google SDK is used. The newest one is `@google/genai` 3.12.0. The app calls the documented HTTP and WebSocket interfaces directly, with `ws` 8.23.4.
 
 Google now recommends its newer Interactions API. This app uses `generateContent`, which Google still fully supports. All these calls are in one file, so a later change stays small.
 
@@ -83,4 +91,4 @@ cd server
 npm run ai:check
 ```
 
-This needs `GEMINI_API_KEY` in `server/.env`. It checks both models, has a spoken sample analysed, and holds a short voice exchange. The sample was made with a computer voice, so no student data is sent. It uses some tokens. The button **Check connection** under **AI management** only checks key and models and uses none.
+This needs `GEMINI_API_KEY` in `server/.env`. It uses the same code as the app, but no database and no student data: all voices are computer voices. It tests a video with mistakes and a missing answer, a video without speech, all three levels, interrupting, delay, a session report and errors. It prints tokens and an estimate of the cost, and refuses to run without a key or against anything but Google. The button **Check connection** under **AI management** only checks key and models and uses none.

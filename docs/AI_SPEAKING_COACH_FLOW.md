@@ -4,6 +4,7 @@ Address: `/student/ai-speaking-coach`
 
 ## A conversation
 
+0. The student needs a [checked age of 18 or older](AI_AGE_ELIGIBILITY.md).
 1. The student chooses topic, day and level, and taps **Start talking**. The browser asks for the microphone.
 2. The server checks limits, topic and level, then connects to Gemini Live.
 3. The coach greets and asks the first question. The student answers by voice.
@@ -52,6 +53,7 @@ The coach is told to speak only English, also when the student speaks Hindi or a
 - Nobody speaks for 4 minutes
 - The connection to Google cannot be restored
 - The student starts another one, or the server restarts
+- An administrator removes the student's access to AI
 
 After a reload within 30 seconds the student can continue. The transcript is saved in every case.
 
@@ -64,4 +66,4 @@ Date, time, topic, level, length, number of answers, summary, ratings, correctio
 
 ## What is stored
 
-Sound is passed on and never saved in the app. Transcripts and reports stay, so that the student and the trainers can see progress. See [Security and privacy](AI_SECURITY_AND_PRIVACY.md).
+Sound is passed on and never saved in the app. Transcripts and reports are [deleted after 90 days](AI_DATA_RETENTION.md).

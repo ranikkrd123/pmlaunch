@@ -44,7 +44,7 @@ try {
     await call(root, 'POST', '/admin/tasks', { trainingDayId: d.id, title, description: 'Speak about the topic', learningObjectives: 'Speak in full sentences', instructions: 'Record one video.', submissionType: 'video', maxMarks: 100, status: 'published', questions: [{ questionText: 'What is your name?', isRequired: false }], criteria: [{ name: 'Grammar', maxMarks: 50 }, { name: 'Fluency', maxMarks: 50 }] });
   }
   const account = { email: 'asha@pmlaunch-tests.in', password: 'Student1pass' };
-  await call(root, 'POST', '/admin/users', { fullName: 'Asha Verma', phone: '', status: 'active', ...account, enrollments: [{ programId, startDate: day(-6), unlockMode: 'daily', unlockTime: '00:01' }] });
+  const asha = await call(root, 'POST', '/admin/users', { fullName: 'Asha Verma', phone: '', status: 'active', ...account, enrollments: [{ programId, startDate: day(-6), unlockMode: 'daily', unlockTime: '00:01' }] });
 
   // 1. The administrator switches the functions on.
   const admin = watch(await (await browser.newContext(desk)).newPage());
@@ -57,6 +57,18 @@ try {
   await admin.getByLabel('AI feedback for videos').check(); await admin.getByLabel('Speaking coach').check();
   await admin.getByRole('button', { name: 'Save', exact: true }).click(); await admin.getByText('AI settings saved').waitFor();
   pass('administrator: connection check, both functions start switched off and are switched on');
+
+  // 1b. Switched on is not enough: the age has to be checked by an administrator.
+  const years = (n) => { const [y, ...rest] = day(0).split('-'); return [y - n, ...rest].join('-').replace('-02-29', '-02-28'); };
+  await student.goto(`${base}/student/ai-speaking-coach`); await student.getByText('Your age has to be checked first').waitFor();
+  await student.goto(`${base}/student/ai`); await student.getByText('Your age has to be checked first').waitFor(); await check(student, '13-age-needed');
+  await student.goto(`${base}/dashboard`); await student.locator('#main h1').first().waitFor(); assert.equal(await student.getByText('AI practice', { exact: true }).locator('visible=true').and(student.locator('h2')).count(), 0);
+  await admin.goto(`${base}/admin/users/${asha.id}`); await admin.getByText('Age not checked').waitFor();
+  await admin.getByRole('button', { name: 'Record age check' }).click(); const form = admin.getByRole('dialog');
+  await form.getByLabel('Date of birth on the document').fill(years(17)); await form.getByRole('button', { name: 'Save' }).click(); await form.getByText('Confirm that you saw the document yourself').waitFor();
+  await form.getByLabel(/I saw the document myself/).check(); await form.getByRole('button', { name: 'Save' }).click(); await form.getByText('This student is under 18', { exact: false }).waitFor(); await check(admin, '14-age-refused', false);
+  await form.getByLabel('Date of birth on the document').fill(years(24)); await form.getByRole('button', { name: 'Save' }).click(); await admin.getByText('Age check saved').waitFor(); await admin.getByText('18 or older').waitFor(); await check(admin, '15-age-checked');
+  pass('age check: closed without it, refused under 18, open after it');
 
   // 2. Video feedback, from handing in to the corrected sample.
   const own = await signIn(account.email, account.password);
@@ -151,7 +163,8 @@ try {
 
   // 4. The microphone is refused, then the coach is not reachable.
   const other = { email: 'ravi@pmlaunch-tests.in', password: 'Student1pass' };
-  await call(root, 'POST', '/admin/users', { fullName: 'Ravi Nair', phone: '', status: 'active', ...other, enrollments: [{ programId, startDate: day(0), unlockMode: 'daily', unlockTime: '00:01' }] });
+  const ravi = await call(root, 'POST', '/admin/users', { fullName: 'Ravi Nair', phone: '', status: 'active', ...other, enrollments: [{ programId, startDate: day(0), unlockMode: 'daily', unlockTime: '00:01' }] });
+  await call(root, 'PUT', `/admin/ai/eligibility/${ravi.id}`, { dateOfBirth: '1999-05-05', method: 'official_record', documentChecked: true });
   const refused = watch(await (await plain.newContext(desk)).newPage()); await enter(refused, other.email, other.password);
   await second(refused); await refused.getByText('The microphone is blocked').waitFor(); await check(refused, '11-microphone-blocked');
   const down = watch(await (await browser.newContext(desk)).newPage()); down.expectErrors = true; await enter(down, other.email, other.password);

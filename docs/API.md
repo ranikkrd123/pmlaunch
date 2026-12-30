@@ -121,4 +121,7 @@ Administrator, below `/api/admin/ai`:
 | `/overview`, `/usage`, `/analyses`, `/sessions`, `/sessions/:id`, `/failures`, `/recommendations` | GET |
 | `/settings`, `/programs/:id` | PUT |
 | `/submissions/:id/analysis` | GET, POST |
-| `/check` | POST; checks key and models |
+| `/check` | POST; checks key, models and their methods |
+| `/eligibility/:id` | GET, DELETE; PUT `{ dateOfBirth, method, documentChecked: true }`, 422 under 18 |
+
+Without a checked age all student addresses except the first GET answers refuse with 403 `AI_AGE_NOT_VERIFIED`.

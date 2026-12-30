@@ -7,7 +7,7 @@
 3. The queue takes one video at a time and sends it to Google in pieces of 8 MB.
 4. Gemini gets the video and the task: program, phase, day, title, description, goals, instructions, questions, expected submission and the student's note. It gets no name, email address, phone number or mark.
 5. The server checks the answer and saves it.
-6. The video is deleted at Google, also after a failure. If deleting fails, Google removes it after [48 hours](https://aistudio.google.com/docs/files).
+6. The video is deleted at Google, also after a failure. If deleting fails, the app tries again; Google itself removes it after [48 hours](https://aistudio.google.com/docs/files).
 7. The student gets a notification.
 
 Each submitted version has its own feedback. A new version gets new feedback, and the older one stays. The same version is never analysed twice, except after a failure.
@@ -44,6 +44,8 @@ AI feedback changes no marks, no status and no progress. The trainer sees it on 
 
 ## When there is no AI feedback
 
+- The student's age has not been checked. See [Age check](AI_AGE_ELIGIBILITY.md)
+- The feedback was [deleted after 90 days](AI_DATA_RETENTION.md)
 - The function is off, or off for this program
 - The submission has no video
 - The videos are longer than the limit (15 minutes in total at the start)

@@ -2,7 +2,7 @@
 
 30 December 2026, on one Windows computer with Node 24. Nothing was tested on the live site.
 
-**No test used the real Gemini, and no real voice conversation took place.** No key was set. A small stand-in on the same computer answered like Google's service, with prepared answers. The microphone was the test sound of the browser. "Pass" below therefore means: our app does the right thing with such answers. It says nothing about how well Gemini hears, corrects or speaks.
+**No test used a working key, so nothing is known about real transcripts, corrections or voices.** No key was set. A small stand-in on the same computer answered like Google's service, with prepared answers. The microphone was the test sound of the browser. "Pass" below therefore means: our app does the right thing with such answers. It says nothing about how well Gemini hears, corrects or speaks.
 
 ## Results
 
@@ -14,7 +14,38 @@
 | Older browser suites on the new code | Phase 4, 25 daily work steps, 20 scenarios of the 90-day program, email, installable app, push notifications: all passed, two of them after a repeat, see below |
 | Migration 009 up and back on MySQL 8.4 with data | Rows of all other tables identical |
 
-The 3 skipped tests need an S3 storage server. The AI tests are `server/tests/ai.test.js` (19 tests) and `server/tests/e2e/ai.mjs`.
+The 3 skipped tests need an S3 storage server. The AI tests are `server/tests/ai.test.js` (26 tests) and `server/tests/e2e/ai.mjs`.
+
+## Against Google's real servers, without a valid key
+
+| Point | Result |
+|---|---|
+| Our addresses for models, files, answers and voice reach Google | pass |
+| Google refuses a wrong key; the app recognises it for all four and shows a safe text | pass |
+| Field names of the requests are in Google's [public description](https://generativelanguage.googleapis.com/$discovery/rest?version=v1beta) of 23 December 2026 | pass |
+
+Everything else with the real Gemini is **not run**: transcript, missing answer, corrections, three levels, interrupting, delay, session report, usage, cost. The test for it is ready: `npm run ai:check`. It refuses to run without a key and against anything but Google. Its own mechanics were tried with the stand-in, which does not count as a result.
+
+## Age check
+
+| Point | Result |
+|---|---|
+| Without a check, every AI address refuses and nothing is sent to Google | pass, server and Edge |
+| 18th birthday: closed the day before, open on the day; 29 February | pass |
+| A tick without a date, a future date, a student entering it | refused |
+| Under 18: refused, date not stored, earlier entry removed | pass, server and Edge |
+| Access removed: waiting work stops, a running conversation ends | pass |
+
+## Deletion after 90 days
+
+| Point | Result |
+|---|---|
+| One second early nothing goes, at the end everything of AI goes | pass |
+| Another student's content that ends a day later stays | pass |
+| All rows of all other tables identical; video identical byte by byte; marks and approval unchanged | pass |
+| Works with AI off and with broken mail | pass |
+| Copies at Google deleted after success, failure, failed delete and crash | pass with the stand-in |
+| Migration 010 back and up on MySQL 8.4 with data | @MIG@ |
 
 ## Video feedback
 

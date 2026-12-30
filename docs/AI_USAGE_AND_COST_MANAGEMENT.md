@@ -30,6 +30,16 @@ For every call: student, function, model, result, tokens in and out, seconds of 
 
 The app shows tokens, not money, because prices change. Look at [Google's price list](https://aistudio.google.com/docs/pricing).
 
+On 30 December 2026 the list showed these prices per million tokens for the paid tier:
+
+| Model | In | Out |
+|---|---|---|
+| `gemini-helium` | $1.50 | $7.50 |
+| `gemini-live-1`, text | $0.75 | $4.50 |
+| `gemini-live-1`, sound | $3.00 | $12.00 |
+
+**No real usage has been measured yet**, because no key was set.
+
 To estimate:
 
 1. Switch the functions on for a small group for one week.
