@@ -1,0 +1,11 @@
+PASS  administrator: connection check, both functions start switched off and are switched on (12 s)
+PASS  video: notice before sending, waiting state, transcript with replay, corrections, advice (25 s)
+PASS  coach: microphone in, voice out, both transcripts, timer (30 s)
+PASS  coach: interrupting, mute, voice only (34 s)
+PASS  coach: lost connections on both sides, reload and continue (36 s)
+PASS  coach: end, saved transcript and report (42 s)
+PASS  phone: conversation, report, daily limit and all AI pages fit (61 s)
+PASS  blocked microphone, coach not reachable, pages of another student stay closed (79 s)
+PASS  administrator: usage, reports, failures, AI next to the official marks (88 s)
+ALL PASSED
+exit 0

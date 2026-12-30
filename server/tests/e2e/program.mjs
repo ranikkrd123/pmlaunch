@@ -28,7 +28,7 @@ let server;
 async function start() {
   server = spawn(process.execPath, ['--import', './tests/e2e/clock.mjs', 'src/server.js'], { cwd: root, env: { ...process.env, CLOCK_FILE: clock }, stdio: ['ignore', 'pipe', 'pipe'] });
   server.stderr.on('data', (d) => problems.push(`server: ${d}`));
-  for (let i = 0; i < 100; i += 1) {
+  for (let i = 0; i < 300; i += 1) {
     if (await fetch(`${api}/api/health`).then((r) => r.ok, () => false)) return server.pid;
     await new Promise((r) => { setTimeout(r, 100); });
   }

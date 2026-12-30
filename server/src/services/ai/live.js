@@ -92,7 +92,7 @@ export function openLive({ systemFor, hello, on }) {
   connect();
   return {
     audio(pcm) { if (ready) send({ realtimeInput: { audio: { data: pcm.toString('base64'), mimeType: 'audio/pcm;rate=16000' } } }); },
-    greet() { if (!greeted) { greeted = true; send({ realtimeInput: { text: hello(false) } }); } },
+    greet() { if (!greeted) { greeted = true; if (ready) send({ realtimeInput: { text: hello(false) } }); } },
     close: () => stop(null),
   };
 }

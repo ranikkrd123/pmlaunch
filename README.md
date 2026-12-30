@@ -85,4 +85,6 @@ Email: [How it works](docs/EMAIL_SYSTEM_ARCHITECTURE.md) · [Settings](docs/SMTP
 
 Phase 4: [Overview](docs/PHASE_4_IMPLEMENTATION_REPORT.md) · [Notifications](docs/NOTIFICATION_SYSTEM_REPORT.md) · [Analytics, review, weekly reports](docs/PERFORMANCE_ANALYTICS_REPORT.md) · [Final assessment](docs/FINAL_ASSESSMENT_REPORT.md) · [Certificates](docs/CERTIFICATE_SYSTEM_REPORT.md) · [Tests](docs/PHASE_4_TEST_REPORT.md)
 
+Gemini AI: [Overview](docs/AI_IMPLEMENTATION_REPORT.md) · [How it is built](docs/GEMINI_AI_ARCHITECTURE.md) · [Video feedback](docs/AI_VIDEO_ANALYSIS_FLOW.md) · [Speaking coach](docs/AI_SPEAKING_COACH_FLOW.md) · [Database](docs/AI_DATABASE_SCHEMA.md) · [Security and privacy](docs/AI_SECURITY_AND_PRIVACY.md) · [Usage and cost](docs/AI_USAGE_AND_COST_MANAGEMENT.md) · [Tests](docs/AI_TEST_REPORT.md)
+
 More: [API](docs/API.md) · [Deployment and backups](docs/DEPLOYMENT.md) · [Implementation report](docs/IMPLEMENTATION_REPORT.md)

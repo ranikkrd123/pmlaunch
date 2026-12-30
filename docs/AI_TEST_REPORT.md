@@ -1,0 +1,81 @@
+# Gemini AI: tests
+
+30 December 2026, on one Windows computer with Node 24. Nothing was tested on the live site.
+
+**No test used the real Gemini, and no real voice conversation took place.** No key was set. A small stand-in on the same computer answered like Google's service, with prepared answers. The microphone was the test sound of the browser. "Pass" below therefore means: our app does the right thing with such answers. It says nothing about how well Gemini hears, corrects or speaks.
+
+## Results
+
+| Run | Result |
+|---|---|
+| All server tests on MariaDB 10.4 | 138 passed, 3 skipped ([list](evidence/test-output/ai-api-mariadb-10.4.txt)) |
+| The same on MySQL 8.4 | 138 passed, 3 skipped ([list](evidence/test-output/ai-api-mysql-8.4.txt)) |
+| AI in Microsoft Edge, computer and phone size | 9 of 9 parts ([output](evidence/test-output/ai-browser.txt)) |
+| Older browser suites on the new code | Phase 4, 25 daily work steps, 20 scenarios of the 90-day program, email, installable app, push notifications: all passed, two of them after a repeat, see below |
+| Migration 009 up and back on MySQL 8.4 with data | Rows of all other tables identical |
+
+The 3 skipped tests need an S3 storage server. The AI tests are `server/tests/ai.test.js` (19 tests) and `server/tests/e2e/ai.mjs`.
+
+## Video feedback
+
+| Point | Result |
+|---|---|
+| 1. English video | pass with prepared answer |
+| 2. Hindi and English mixed | pass with prepared answer |
+| 3. Transcript with times | pass |
+| 4. Corrections | pass; invented ones are removed |
+| 5. Feedback knows the task | pass: the task is sent, points are shown |
+| 6. Weak areas | pass |
+| 7. Advice and exercises | pass |
+| 8. Unsupported file | pass: refused by the upload, never sent |
+| 9. Poor sound | pass: marked unclear, no judgement |
+| 10. Silence | pass: no transcript, no judgement |
+| 11. Timeout | pass: tried again later |
+| 12. Quota reached | pass: tried again later |
+| 13. New version | pass: own feedback, old one stays |
+| 14. Same version twice | pass: analysed once |
+| 15. Other students | pass: refused |
+
+## Speaking coach
+
+| Point | Result |
+|---|---|
+| 1. Start a conversation | pass |
+| 2. Microphone allowed and blocked | pass in Edge |
+| 3. Student's voice reaches the service | pass with a test sound |
+| 4. Voice of the coach is played | pass with a test sound |
+| 5. Several exchanges | pass with prepared answers |
+| 6. Interrupting | pass |
+| 7. Live transcript | pass with prepared text |
+| 8. End and report | pass |
+| 9. Levels | pass: each level has its own instructions. The behaviour of the real model is not tested |
+| 10. Only English | Instructions and voice setting tested. **The behaviour of the real model is not tested** |
+| 11. History | pass |
+| 12. Daily and time limits | pass |
+| 13. Administrator sees usage | pass |
+| 14. Connection lost | pass on both sides |
+| 15. Reload during a conversation | pass |
+
+## Older functions
+
+Sign-in, daily tasks, uploads, submissions, evaluation, revisions, progress and notifications are part of the older suites above. A separate test checks that AI never changes marks or status.
+
+## Runs that failed first
+
+- **90-day program:** twice the server needed longer than the 10 seconds allowed by the test, while other suites ran on the same computer. Restarts took about 5 seconds when measured, and the suite then passed. The test now waits up to 30 seconds.
+- **Push notifications:** the first run got no connection to the notification service of Edge within 20 seconds. The second stopped at the button **Start new attempt**, which did not come back after the page refreshed. The cause of the second is not known. The next four runs passed all 20 checks. After the last check the script did not close its browsers by itself and was stopped by its time limit; this concerns the test script, not the app.
+
+## Found and fixed
+
+- The coach could greet before the browser was listening, and twice when the greeting came during connecting.
+- Ending a conversation could store two usage rows and the wrong reason.
+- MySQL 8 returned the ratings in another order.
+- The same advice was shown twice on the overview.
+- The review list of Phase 4 ignored its page size.
+
+## Not tested
+
+- Real Gemini: hearing, corrections, voice, delay, tokens. Run `npm run ai:check` with a key, then try a real video and a real conversation
+- Hostinger, especially whether the coach's voice arrives without delay
+- A real phone, Safari, Firefox and Chrome
+- Many students at the same time

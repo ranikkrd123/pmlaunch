@@ -99,3 +99,26 @@ Feedback fields: `didWell, grammarMistakes, pronunciationMistakes, incorrectSent
 | `/api/student/weekly-reports`, `/api/student/weekly-reports/:id?format=` | Student, own data | GET |
 | `/api/notifications?unread=true`, `/api/notifications/preferences` | Signed in, own data | GET; preferences also PUT `{ key, inApp?, email? }` |
 | `/api/certificates/:number` | Everyone, limited to 60 in 15 minutes | GET; no email address, marks or account data |
+
+## Added with Gemini AI
+
+Student, own data only, below `/api/student/ai`:
+
+| Address | Method |
+|---|---|
+| `/overview`, `/analyses`, `/coach`, `/coach/sessions`, `/coach/sessions/:id` | GET |
+| `/submissions/:id/analysis` | GET; POST asks for feedback, 409 if it exists or is not possible |
+| `/coach/level` | PUT `{ level }` |
+| `/coach/sessions` | POST `{ topicKey, taskId?, level }` starts a conversation; 409 `AI_LIMIT`, `AI_BUSY`, `TOPIC_LOCKED`, `AI_NOT_POSSIBLE`, 503 `AI_UNAVAILABLE` |
+| `/coach/sessions/:id/live` | GET; stays open, one JSON object per line |
+| `/coach/sessions/:id/audio` | POST; 16 kHz, 16 bit, mono sound |
+| `/coach/sessions/:id/end` | POST |
+
+Administrator, below `/api/admin/ai`:
+
+| Address | Method |
+|---|---|
+| `/overview`, `/usage`, `/analyses`, `/sessions`, `/sessions/:id`, `/failures`, `/recommendations` | GET |
+| `/settings`, `/programs/:id` | PUT |
+| `/submissions/:id/analysis` | GET, POST |
+| `/check` | POST; checks key and models |
