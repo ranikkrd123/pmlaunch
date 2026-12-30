@@ -83,7 +83,7 @@ try {
   const student = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   await login(student, studentEmail, 'Student123');
   await heading(student, 'Welcome, Asha'); step('Student logs in');
-  await student.getByText('Day 1: Self Introduction').waitFor(); step('sees Day 1');
+  await student.locator('.goal-task').getByText('Day 1: Self Introduction').waitFor(); step('sees Day 1');
   await shot(student, 'student-dashboard');
   await student.getByRole('link', { name: 'Start task' }).click();
   await heading(student, 'Requirements'); step('opens the assignment');
