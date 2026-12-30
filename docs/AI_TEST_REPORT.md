@@ -8,10 +8,10 @@
 
 | Run | Result |
 |---|---|
-| All server tests on MariaDB 10.4 | 138 passed, 3 skipped ([output](evidence/test-output/ai-api-mariadb-10.4.txt)) |
-| The same on MySQL 8.4 | 138 passed, 3 skipped ([output](evidence/test-output/ai-api-mysql-8.4.txt)) |
-| AI in Microsoft Edge, computer and phone size | 9 of 9 parts ([output](evidence/test-output/ai-browser.txt)) |
-| Older browser suites on the new code | Phase 4, 25 daily work steps, 20 scenarios of the 90-day program, email, installable app, push notifications: all passed, two of them after a repeat, see below |
+| All server tests on MariaDB 10.4 | 145 passed, 3 skipped ([output](evidence/test-output/ai-api-mariadb-10.4.txt)) |
+| The same on MySQL 8.4 | 145 passed, 3 skipped ([output](evidence/test-output/ai-api-mysql-8.4.txt)) |
+| AI in Microsoft Edge, computer and phone size | 10 of 10 parts ([output](evidence/test-output/ai-browser.txt)) |
+| Older browser suites on the new code | Phase 4, 25 daily work steps, 20 scenarios of the 90-day program, email, installable app, push notifications: all passed, three of them after a repeat, see below |
 | Migration 009 up and back on MySQL 8.4 with data | Rows of all other tables identical |
 
 The 3 skipped tests need an S3 storage server. The AI tests are `server/tests/ai.test.js` (26 tests) and `server/tests/e2e/ai.mjs`.
@@ -22,7 +22,7 @@ The 3 skipped tests need an S3 storage server. The AI tests are `server/tests/ai
 |---|---|
 | Our addresses for models, files, answers and voice reach Google | pass |
 | Google refuses a wrong key; the app recognises it for all four and shows a safe text | pass |
-| Field names of the requests are in Google's [public description](https://generativelanguage.googleapis.com/$discovery/rest?version=v1beta) of 23 December 2026 | pass |
+| Field names of the video and report requests are in Google's [public description](https://generativelanguage.googleapis.com/$discovery/rest?version=v1beta) of 23 December 2026 | pass |
 
 Everything else with the real Gemini is **not run**: transcript, missing answer, corrections, three levels, interrupting, delay, session report, usage, cost. The test for it is ready: `npm run ai:check`. It refuses to run without a key and against anything but Google. Its own mechanics were tried with the stand-in, which does not count as a result.
 
@@ -45,7 +45,7 @@ Everything else with the real Gemini is **not run**: transcript, missing answer,
 | All rows of all other tables identical; video identical byte by byte; marks and approval unchanged | pass |
 | Works with AI off and with broken mail | pass |
 | Copies at Google deleted after success, failure, failed delete and crash | pass with the stand-in |
-| Migration 010 back and up on MySQL 8.4 with data | @MIG@ |
+| Migration 010 back and up on MySQL 8.4 with data | pass: 2,481 rows in 34 other tables and 147 AI rows identical; every analysis has an expiry date again |
 
 ## Video feedback
 
@@ -95,6 +95,8 @@ Sign-in, daily tasks, uploads, submissions, evaluation, revisions, progress and 
 
 - **90-day program:** twice the server needed longer than the 10 seconds allowed by the test, while other suites ran on the same computer. Restarts took about 5 seconds when measured, and the suite then passed. The test now waits up to 30 seconds.
 - **Push notifications:** the first run got no connection to the notification service of Edge within 20 seconds. The second stopped at the button **Start new attempt**, which did not come back after the page refreshed. The cause of the second is not known. The next four runs passed all 20 checks. After the last check the script did not close its browsers by itself and was stopped by its time limit; this concerns the test script, not the app.
+
+- **After the age check and deletion were added:** the installable app suite failed once, because the browser did not start the background script of the app within 10 seconds. The push suite failed once, because Edge got no connection to its notification service within 20 seconds. Both ran while other suites were busy on the same computer, which is the likely but not proven cause. The background script was not changed by the AI work. Repeated on the same code, the app suite and the push suite each passed twice.
 
 ## Found and fixed
 

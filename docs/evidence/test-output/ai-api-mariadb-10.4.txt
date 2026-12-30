@@ -1,3 +1,151 @@
+ ✓ tests/email.test.js > 1. a new student gets a welcome message with a link to set a password, never a password 1095ms
+ ✓ tests/program.test.js > the curriculum has 90 complete, published days in nine phases, and can be applied again without changes 1833ms
+ ✓ tests/email.test.js > 2. assigning the program tells the student and the administrator, once 1282ms
+ ✓ tests/phase4.test.js > each event gives one notice with a link; running the jobs again adds none 5842ms
+ ✓ tests/ai.test.js > video feedback > 1-7: a submitted video gets transcript, task-aware feedback, corrections, weak areas and advice 5664ms
+ ✓ tests/email.test.js > 3. the daily message goes out when the task is open and the chosen time has come 2353ms
+ ✓ tests/program.test.js > S1 S2 S3: one click assigns all 90 days at once and Day 1 is open 3329ms
+ ✓ tests/phase4.test.js > notices: unread filter, history, mark one, mark all, and nobody else can touch them 2300ms
+ ✓ tests/email.test.js > 3b. old openings are not announced later, and paused programs stay silent 2401ms
+ ✓ tests/phase4.test.js > choices: app and e-mail separately, only for the own role, never for important messages 3007ms
+ ✓ tests/ai.test.js > video feedback > official marks and status are never touched by AI, and the trainer sees both 4397ms
+ ✓ tests/program.test.js > S4 S5 S20: locked days cannot be reached through any endpoint 3448ms
+ ✓ tests/email.test.js > 4-7. submission, approval and revision 3593ms
+ ✓ tests/phase4.test.js > reminders follow Indian time and stop at the limits per task and per day 3066ms
+ ✓ tests/email.test.js > 8-9. reminders come once per stage and only for open work 1476ms
+ ✓ tests/program.test.js > S6 S17: Day 2 opens by itself at midnight in India, not at midnight UTC 3513ms
+ ✓ tests/phase4.test.js > a failed e-mail is retried and its state is counted on the dashboard 824ms
+ ✓ tests/email.test.js > 8b. a reminder that is no longer true is cancelled instead of sent 1159ms
+ ✓ tests/ai.test.js > video feedback > 8: unsupported files never reach AI; written work gets none; MOV is sent under the right name 4765ms
+ ✓ tests/email.test.js > 10. one weekly report per week, with figures that match the program 3801ms
+ ✓ tests/phase4.test.js > student figures match the stored work; marks of a rejected attempt do not count 4504ms
+ ✓ tests/phase4.test.js > streaks 72ms
+ ✓ tests/program.test.js > S7 S8: running the start-up routine and the scheduler repeatedly changes nothing and creates no duplicates 4980ms
+ ✓ tests/ai.test.js > video feedback > 9-10: poor sound and silence give no invented judgement 6544ms
+ ✓ tests/email.test.js > 11-12. phase and program completion 3389ms
+ ✓ tests/email.test.js > 13-15. forgotten password: same answer for everyone, 30 minutes, one use, all sessions end 2031ms
+ ✓ tests/phase4.test.js > dashboard figures: opened today, at risk with reasons, completed, storage 6618ms
+ ✓ tests/program.test.js > S9-S13: submit, revise, resubmit, approve; only approval counts and every attempt stays readable 6966ms
+ ✓ tests/email.test.js > a new link replaces the old one, inactive accounts get none, and requests are limited per account 2728ms
+ ✓ tests/email.test.js > a welcome message that is sent later does not end a reset link 863ms
+ ✓ tests/email.test.js > the server log says why a reset email was not sent, without the address or the link 1288ms
+ ✓ tests/email.test.js > two uses of one link at the same moment: only one succeeds 1040ms
+ ✓ tests/email.test.js > 16-17. a failure is recorded, retried with growing pauses, and sent once 139ms
+ ✓ tests/email.test.js > 16b. rejected addresses fail at once, retries end, and an administrator can start again 779ms
+ ✓ tests/email.test.js > 16c. when the whole mailbox is blocked, the other messages keep waiting 272ms
+ ✓ tests/program.test.js > every assigned day is in exactly one state 5566ms
+ ✓ tests/phase4.test.js > review page: tabs, filters, versions and an unchangeable history 6795ms
+ ✓ tests/email.test.js > 18. the same job twice, or many at once, sends nothing twice 3558ms
+ ✓ tests/email.test.js > 19. waiting messages survive a restart, also one that was interrupted while sending 201ms
+ ✓ tests/email.test.js > 20. every template has text and mobile-ready HTML, and no private detail in the subject 164ms
+ ✓ tests/email.test.js > test addresses, old messages and switched-off types are cancelled, not sent 1610ms
+ ✓ tests/email.test.js > students choose optional e-mails only 2476ms
+ ✓ tests/email.test.js > the admin pages show delivery without connection details; students have no access 1999ms
+ ✓ tests/email.test.js > storage and backup problems reach the administrator 426ms
+ ✓ tests/email.test.js > a real SMTP conversation: accepted, rejected and wrong password 649ms
+ ✓ tests/email.test.js > the logo is embedded in every message 1057ms
+ ✓ tests/ai.test.js > video feedback > 11-12: timeout, overload, quota and unusable answers are tried again later, others stop 21530ms
+ ✓ tests/phase4.test.js > weekly report: Monday to Sunday in India, right figures, stored once, private, PDF and CSV 15257ms
+ ✓ tests/program.test.js > S14 S15: a pause keeps everything, holds new days and shifts the rest of the schedule 16049ms
+ ✓ tests/ai.test.js > video feedback > 13-14: one analysis per version, a new version gets its own, the old one stays 5719ms
+ ✓ tests/ai.test.js > video feedback > two requests at once make one analysis; work cut off by a restart is taken up again 3721ms
+ ✓ tests/program.test.js > an open day keeps its remaining time across a pause, and pausing for a few minutes changes nothing 7649ms
+ ✓ tests/ai.test.js > video feedback > 15: nobody else can read or start an analysis 3511ms
+ ✓ tests/ai.test.js > video feedback > limits: videos per day, length, program switch; a submission always goes through 5653ms
+ ✓ tests/program.test.js > S16: the admin changes one future date, extends a deadline and moves the whole plan; all of it is audited 6969ms
+ ✓ tests/ai.test.js > speaking coach > 1, 3-8, 11: start, sound both ways, several exchanges, end, transcript, report, history 2353ms
+ ✓ tests/workflow.test.js > the complete journey: create, submit, revise, resubmit, approve 5854ms
+ ✓ tests/ai.test.js > speaking coach > 9-10: level, English only and the open lessons are in the instructions; locked days are not 2068ms
+ ✓ tests/workflow.test.js > repeated clicks create one submission 1740ms
+ ✓ tests/workflow.test.js > parallel starts create one draft 1181ms
+ ✓ tests/program.test.js > S18 S19: two students keep separate schedules and progress 6860ms
+ ✓ tests/phase4.test.js > final assessment and certificate: every condition is needed, and nothing is given by the calendar 21685ms
+ ✓ tests/ai.test.js > speaking coach > a level is only suggested, never changed 3186ms
+ ✓ tests/workflow.test.js > required written answers are enforced 1108ms
+ ✓ tests/program.test.js > a program with missing days or content cannot be assigned 1247ms
+ ✓ tests/workflow.test.js > marks are validated and the total is calculated on the server 2463ms
+ ✓ tests/ai.test.js > speaking coach > 12-13: limits per day and at once; administrators see sessions and usage 4435ms
+ ✓ tests/workflow.test.js > two simultaneous decisions: only one wins 1780ms
+ ✓ tests/program.test.js > editing a future task keeps assignments and submissions 5183ms
+ ✓ tests/program.test.js > weekday plans skip weekends and paused dates 90ms
+ ✓ tests/workflow.test.js > students cannot evaluate or change marks 1885ms
+ ✓ tests/phase4.test.js > assessment rules: optional parts, own passing marks, opening at the last day, editing the text 6952ms
+ ✓ tests/phase4.test.js > certificate PDF accepts long and Hindi names 1296ms
+ ✓ tests/ai.test.js > speaking coach > private: other students cannot listen, speak, end or read 3566ms
+ ✓ tests/workflow.test.js > changed marks keep the old version and an audit record 2471ms
+ ✓ tests/program.test.js > PDF reports print Hindi 3657ms
+ ✓ tests/workflow.test.js > later edits to a task do not change finished evaluations or answers 2405ms
+ ✓ tests/ai.test.js > speaking coach > sound faster than speech is dropped 4584ms
+ ✓ tests/workflow.test.js > students cannot read each other's work 2137ms
+ ✓ tests/ai.test.js > speaking coach > 14-15: a lost connection to Google is taken up again; a reload finds the conversation 2559ms
+ ✓ tests/workflow.test.js > submitted files cannot be removed 1680ms
+ ✓ tests/workflow.test.js > a late submission is accepted and flagged 1726ms
+ ✓ tests/ai.test.js > speaking coach > a start that fails says so, saves the failure and does not use up the daily limit 2020ms
+ ✓ tests/ai.test.js > speaking coach > time limit, closed page and server restart end a conversation and keep it 2619ms
+ ✓ tests/ai.test.js > age check > the age is worked out to the day, in Indian time 269ms
+ ✓ tests/workflow.test.js > dashboard numbers come from the database and follow the filters 5243ms
+ ✓ tests/ai.test.js > age check > without a check nothing of AI opens and nothing is sent to Google; the training works 6476ms
+ ✓ tests/uploads.test.js > valid.mp4 is stored and plays back byte for byte 4074ms
+ ✓ tests/workflow.test.js > reports: every type, CSV formula protection and a real PDF 5700ms
+ ✓ tests/ai.test.js > age check > only an administrator with a document opens it; under 18 is refused and not stored 2259ms
+ ✓ tests/uploads.test.js > valid.mov is stored and plays back byte for byte 1149ms
+ ✓ tests/uploads.test.js > valid.webm is stored and plays back byte for byte 1249ms
+ ✓ tests/ai.test.js > age check > taking access away stops waiting work and a running conversation 2342ms
+ ✓ tests/push.test.js > every event of the training reaches the right device once 5463ms
+ ✓ tests/uploads.test.js > multi-part upload can be interrupted, resumed and completed 2525ms
+ ✓ tests/uploads.test.js > wrong types are refused by name and by content 1903ms
+ ✓ tests/push.test.js > pending tasks: a reminder before the deadline and one after it, not for work that was sent in 2453ms
+ ✓ tests/uploads.test.js > oversized files are refused before and during upload 920ms
+ ✓ tests/push.test.js > a device follows the person who is signed in on it 1453ms
+ ✓ tests/uploads.test.js > the admin limit applies 865ms
+ ✓ tests/push.test.js > no message to an ended session or an inactive account 789ms
+ ✓ tests/uploads.test.js > path tricks in the file name have no effect on storage 928ms
+ ✓ tests/ai.test.js > 90 days > content goes after exactly 90 days; submissions, videos, marks and all other tables stay as they are 6351ms
+ ✓ tests/uploads.test.js > private videos are closed to guests, other students and stale links 2245ms
+ ✓ tests/push.test.js > a deleted account gets nothing and does not hold up the others 2448ms
+ ✓ tests/content.test.js > schedule rules 256ms
+ ✓ tests/ai.test.js > 90 days > the daily job deletes also when mail is broken or AI is switched off 3218ms
+ ✓ tests/uploads.test.js > another student's upload and task cannot be used 1198ms
+ ✓ tests/push.test.js > one person, several devices: all get it, one can be switched off alone 1570ms
+ ✓ tests/content.test.js > admin creates and publishes a task; the enrolled student sees it 2957ms
+ ✓ tests/content.test.js > publishing needs criteria that add up to the maximum 856ms
+ ✓ tests/uploads.test.js > cancel removes the parts, and a new recording replaces an unsent one 3017ms
+ ✓ tests/push.test.js > a link from a notification gives no access by itself 3271ms
+ ✓ tests/content.test.js > future days stay locked and hide their content 1595ms
+ ✓ tests/push.test.js > refused devices are removed, short failures are tried again, read notices are not sent 2028ms
+ ✓ tests/uploads.test.js > documents are checked and always downloaded, never shown inline 3145ms
+ ✓ tests/push.test.js > two processes at once send one message 846ms
+ ✓ tests/push.test.js > phones stay silent at night, except for deadlines and feedback 1ms
+ ✓ tests/content.test.js > manual assignment opens a future task now and survives a schedule sync 2199ms
+ ✓ tests/push.test.js > only real push services are accepted, and the private key stays on the server 145ms
+ ✓ tests/ai.test.js > 90 days > copies at Google are deleted after use, also after a failed delete, a failed analysis or a crash 7059ms
+ ✓ tests/content.test.js > editing a day status keeps the other fields 416ms
+ ✓ tests/uploads.test.js > reference files reach only students who have the task 1492ms
+ ✓ tests/content.test.js > days can be reordered and duplicated without losing content 806ms
+ ✓ tests/content.test.js > overdue is marked once, reported to the admin and cleared by a new deadline 1496ms
+ ✓ tests/content.test.js > deadline reminder is sent once 905ms
+ ✓ tests/content.test.js > a reminder does not come together with the announcement of the task 1033ms
+ ✓ tests/ai.test.js > overview pages, settings and their history 5095ms
+ ✓ tests/content.test.js > content with student work cannot be deleted 1066ms
+ ✓ tests/content.test.js > unused users, tasks and days can be deleted, and the e-mail can be reused 868ms
+ ✓ tests/content.test.js > reference links must be web links 367ms
+ ↓ tests/s3.test.js > S3-compatible storage > multipart upload, private object, temporary link, range request
+ ↓ tests/s3.test.js > S3-compatible storage > bad content is refused and removed; cancel works
+ ↓ tests/s3.test.js > S3-compatible storage > avatars stream through the API
+ ✓ tests/auth.test.js > admin and student can log in and get their role 5ms
+ ✓ tests/auth.test.js > passwords are hashed and never returned 35ms
+ ✓ tests/auth.test.js > wrong password and unknown e-mail give the same answer 56ms
+ ✓ tests/auth.test.js > there is no public registration 24ms
+ ✓ tests/auth.test.js > every admin endpoint refuses students and guests 1550ms
+ ✓ tests/auth.test.js > admins cannot act as students 14ms
+ ✓ tests/auth.test.js > a forged or altered token is refused 18ms
+ ✓ tests/auth.test.js > refresh rotates the token; reuse of an old one ends the session 137ms
+ ✓ tests/auth.test.js > refresh needs the app header and the cookie is protected 34ms
+ ✓ tests/auth.test.js > logout revokes the access token at once 65ms
+ ✓ tests/auth.test.js > deactivation and password reset end sessions 302ms
+ ✓ tests/auth.test.js > changing the password needs the current one 192ms
+ ✓ tests/auth.test.js > a student cannot raise their own role or status through the profile 29ms
+ ✓ tests/auth.test.js > SQL in search input is treated as text 31ms
  Test Files  9 passed | 1 skipped (10)
-      Tests  138 passed | 3 skipped (141)
-   Duration  107.75s (tests 76%, setup 13%, import 10%, transform 1%)
+      Tests  145 passed | 3 skipped (148)
+   Duration  150.31s (tests 83%, setup 9%, import 7%, transform 1%)
