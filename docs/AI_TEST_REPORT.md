@@ -8,8 +8,8 @@
 
 | Run | Result |
 |---|---|
-| All server tests on MariaDB 10.4 | 138 passed, 3 skipped ([list](evidence/test-output/ai-api-mariadb-10.4.txt)) |
-| The same on MySQL 8.4 | 138 passed, 3 skipped ([list](evidence/test-output/ai-api-mysql-8.4.txt)) |
+| All server tests on MariaDB 10.4 | 138 passed, 3 skipped ([output](evidence/test-output/ai-api-mariadb-10.4.txt)) |
+| The same on MySQL 8.4 | 138 passed, 3 skipped ([output](evidence/test-output/ai-api-mysql-8.4.txt)) |
 | AI in Microsoft Edge, computer and phone size | 9 of 9 parts ([output](evidence/test-output/ai-browser.txt)) |
 | Older browser suites on the new code | Phase 4, 25 daily work steps, 20 scenarios of the 90-day program, email, installable app, push notifications: all passed, two of them after a repeat, see below |
 | Migration 009 up and back on MySQL 8.4 with data | Rows of all other tables identical |
