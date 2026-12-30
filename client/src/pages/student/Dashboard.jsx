@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Badges, InstallCard, LearningPath, Mascot, PlayStats, achievements, useApprovalParty } from '../../components/play.jsx';
+import { AiTeaser } from '../../components/ai.jsx';
 import { MonthCalendar } from '../../components/TrainingCalendar.jsx';
 import { ProgramFigures } from '../../components/program.jsx';
 import { Async, Card, DayNo, Empty, GoalCard, Icon, Progress, Ring, Status, statusLabel } from '../../components/ui.jsx';
@@ -129,6 +130,7 @@ export default function Dashboard() {
           <div className="stack">
             {d.programs.map((p) => <ProgramCard key={p.id} p={p} />)}
             {!d.programs.length && <Card><Empty icon="mortarboard" title="No program assigned yet">Your trainer will assign one.</Empty></Card>}
+            <AiTeaser />
             <Card icon="award" title="Latest evaluation">{d.latestEvaluation ? <><div className="text-secondary">{d.latestEvaluation.title}</div><div className="d-flex align-items-center gap-3 my-2"><span className="fs-2 fw-bold">{d.latestEvaluation.totalMarks}<span className="fs-6 fw-normal text-secondary"> / {d.latestEvaluation.maxMarks}</span></span><Status value={d.latestEvaluation.decision} /></div><Link to={`/my-submissions/${d.latestEvaluation.submissionId}`}>Read the feedback</Link></> : <Empty icon="award" title="No evaluation yet" />}</Card>
           </div>
         </div>

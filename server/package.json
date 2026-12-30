@@ -21,6 +21,7 @@
     "test:e2e": "node tests/e2e/acceptance.mjs",
     "test:e2e:program": "node tests/e2e/program.mjs",
     "test:e2e:pwa": "node tests/e2e/pwa.mjs",
+    "ai:check": "node tests/real-gemini.mjs",
     "test:e2e:ai": "node tests/e2e/ai.mjs",
     "test:e2e:push": "node tests/e2e/push.mjs",
     "test:e2e:email": "node tests/e2e/email.mjs"

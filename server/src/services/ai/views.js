@@ -21,7 +21,7 @@ const person = (u) => u && { id: u.id, fullName: u.fullName };
 const byId = (a, b) => a.id - b.id;
 const presentMistake = (m) => ({ id: m.id, category: m.category, categoryLabel: label(m.category), original: m.original, corrected: m.corrected, explanation: m.explanation, source: m.sourceSeq });
 const presentAdvice = (r) => ({ id: r.id, category: r.category, categoryLabel: label(r.category), weakness: r.weakness, recommendation: r.recommendation, practice: r.practice, createdAt: r.createdAt, analysisId: r.analysisId, sessionId: r.sessionId });
-const areasOf = (areas) => Object.entries(areas ?? {}).map(([key, a]) => ({ key, label: label(key), ...a }));
+const areasOf = (areas) => Object.keys(CATEGORIES).filter((key) => areas?.[key]).map((key) => ({ key, label: label(key), ...areas[key] })); // MySQL does not keep the order
 
 // ---- video analysis ----
 const presentAnalysis = (a) => ({ id: a.id, submissionId: a.submissionId, status: a.status, speech: a.speech, requestedAt: a.createdAt, completedAt: a.completedAt, error: errorText(a.errorCode), willRetry: a.status === 'queued' && a.attempts > 0, nextAttemptAt: a.nextAttemptAt });
@@ -112,11 +112,12 @@ export async function studentOverview(userId) {
   const few = { page: 1, pageSize: 5 };
   const [can, limits, analyses, sessions, mistakeGroups, weakGroups, mistakes, advice, totals] = await Promise.all([
     canUse(), limitsOf(userId), listAnalyses({ userId, ...few }), listSessions({ userId, ...few }), grouped(AiMistake, recent), grouped(AiRecommendation, recent),
-    AiMistake.findAll({ where: { ...recent, category: 'grammar' }, order: [['id', 'DESC']], limit: 5 }), AiRecommendation.findAll({ where: { userId }, order: [['id', 'DESC']], limit: 4 }),
+    AiMistake.findAll({ where: { ...recent, category: 'grammar' }, order: [['id', 'DESC']], limit: 5 }), AiRecommendation.findAll({ where: { userId }, order: [['id', 'DESC']], limit: 20 }),
     AiSession.findOne({ where: { userId, status: 'ended' }, attributes: [[fn('COUNT', col('id')), 'n'], [fn('SUM', col('duration_seconds')), 'seconds']], raw: true }),
   ]);
+  const newest = [...new Map([...advice].reverse().map((r) => [r.weakness.toLowerCase(), r])).values()].sort((a, b) => b.id - a.id).slice(0, 4); // the same advice only once
   return {
-    can, limits, analyses: analyses.items, sessions: sessions.items, mistakeGroups, weakGroups, grammar: mistakes.map(presentMistake), advice: advice.map(presentAdvice),
+    can, limits, analyses: analyses.items, sessions: sessions.items, mistakeGroups, weakGroups, grammar: mistakes.map(presentMistake), advice: newest.map(presentAdvice),
     totals: { analyses: await AiAnalysis.count({ where: { userId, status: 'completed' } }), sessions: Number(totals.n), minutes: Math.round(Number(totals.seconds ?? 0) / 60) },
   };
 }

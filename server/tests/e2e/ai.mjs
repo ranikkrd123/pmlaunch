@@ -92,6 +92,7 @@ try {
 
   // 3. A live conversation with the test microphone.
   await student.goto(`${base}/student/ai-speaking-coach`);
+  await student.getByRole('button', { name: 'Start talking' }).waitFor();
   assert.equal(await student.locator('.choices input[name=topic]:enabled').count(), 2); assert.equal(await student.getByText('Leading a standup').count(), 0);
   await student.getByText('Intermediate', { exact: true }).click(); await check(student, '05-coach-start');
   const heard = fake.state.audioBytes;
@@ -143,6 +144,7 @@ try {
   for (const [url, name] of [['/student/ai', '01b-ai-overview-phone'], [`/student/ai/feedback/${submissionId}`, '02b-video-analysis-phone'], ['/student/ai/history', '09b-history-phone']]) { await small.goto(base + url); await small.locator('#main h1').waitFor(); await small.waitForLoadState('networkidle'); await check(small, name); }
   pass('phone: conversation, report, daily limit and all AI pages fit');
 
+  await student.goto(`${base}/dashboard`); await student.getByText('Practise next:').waitFor(); await check(student, '01c-dashboard-with-ai');
   await student.goto(`${base}/student/ai`); await student.getByText('Grammar mistakes to watch').waitFor(); await check(student, '01-student-ai-overview');
   await student.goto(`${base}/student/ai/history`); await student.locator('table a').first().waitFor(); await check(student, '09-student-ai-history');
   await student.getByRole('button', { name: 'Video feedback' }).click(); await student.getByRole('link', { name: /Introduce yourself/ }).waitFor();

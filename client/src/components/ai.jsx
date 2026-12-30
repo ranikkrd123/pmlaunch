@@ -21,11 +21,13 @@ export function AiVideoNotice({ type }) {
   return q.data?.can.video ? <p className="ai-note mt-3 mb-0"><Icon name="stars" /><span>For AI feedback, a video is also sent to Google Gemini. Your name is not sent, and the copy at Google is removed after the analysis.</span></p> : null;
 }
 
-export const Areas = ({ areas }) => (
-  <dl className="areas">{areas.map((a) => <div key={a.key}><dt>{a.label}<Rating value={a.rating} /></dt><dd>{a.comment}</dd></div>)}</dl>
+/** Without comments when every area has its own card below. */
+export const Areas = ({ areas, short }) => (
+  <dl className={`areas ${short ? 'short' : ''}`}>{areas.map((a) => <div key={a.key}><dt>{a.label}<Rating value={a.rating} /></dt>{!short && <dd>{a.comment}</dd>}</div>)}</dl>
 );
+const None = ({ children }) => <p className="none"><Icon name="check2-circle" />{children}</p>;
 export function Mistakes({ items, onSeek, empty = 'No mistakes of this kind were found' }) {
-  if (!items.length) return <Empty icon="check2-circle" title={empty} />;
+  if (!items.length) return <None>{empty}</None>;
   return (
     <ul className="mistakes">{items.map((m) => (
       <li key={m.id}>
@@ -39,7 +41,7 @@ export function Mistakes({ items, onSeek, empty = 'No mistakes of this kind were
 }
 export const Advice = ({ items, empty = 'No weak areas were found' }) => (items.length ? (
   <ul className="advice">{items.map((w) => <li key={w.id}><span className="tag">{w.categoryLabel}</span><b className="d-block">{w.weakness}</b><p>{w.recommendation}</p><p className="exercise"><Icon name="pencil-square" /><span><b>Try this today:</b> {w.practice}</span></p></li>)}</ul>
-) : <Empty icon="emoji-smile" title={empty} />);
+) : <None>{empty}</None>);
 export const Points = ({ items, icon = 'hand-thumbs-up' }) => <ul className="points">{items.map((x) => <li key={x}><Icon name={icon} />{x}</li>)}</ul>;
 
 /** The conversation as chat bubbles. */
@@ -59,6 +61,19 @@ export function AiFeedbackLink({ id, files, admin }) {
     <Card title="AI feedback" icon="stars" action={a && <Status value={a.status} />}>
       <p>{a?.status === 'completed' ? a.summary : a?.error ?? (a ? 'The feedback is being prepared. This can take a few minutes.' : q.data.blocked?.message ?? 'There is no AI feedback for this version yet.')}</p>
       <Link className="btn btn-outline-secondary btn-sm" to={`${base}/ai/feedback/${id}`}>{a?.status === 'completed' ? 'Open AI feedback' : 'Details'}</Link>
+    </Card>
+  );
+}
+
+/** Way into the AI section from the dashboard. Hidden while everything is switched off. */
+export function AiTeaser() {
+  const { data: d } = useFetch('/student/ai/overview');
+  if (!d || (!d.can.coach && !d.can.video)) return null;
+  const left = d.limits.sessions.limit - d.limits.sessions.used;
+  return (
+    <Card title="AI practice" icon="stars" action={<Link to="/student/ai">Overview</Link>}>
+      {d.advice[0] ? <p><b>Practise next:</b> {d.advice[0].weakness}. {d.advice[0].practice}</p> : <p>{d.can.coach ? 'Talk with the coach about the topics of your training.' : 'You get AI feedback after you submit a video.'}</p>}
+      {d.can.coach && <Link className="btn btn-primary w-100" to="/student/ai-speaking-coach"><Icon name="mic-fill" className="me-2" />{left > 0 ? 'Talk to the coach' : 'Speaking coach'}</Link>}
     </Card>
   );
 }
@@ -94,20 +109,21 @@ export function Feedback({ data: d, reload, base, side }) {
           <Card title="Transcript" icon="card-text" action={<small className="text-secondary">{SPEECH[a.speech]}{a.primaryLanguage && `, mainly ${a.primaryLanguage}`}</small>}>
             {a.segments.length ? <ol className="segments">{a.segments.map((s) => <li key={s.seq} className={now.fileId === s.fileId && now.t >= s.startSeconds && now.t < s.endSeconds ? 'now' : ''}><button type="button" onClick={() => seek(s)} aria-label={`Play from ${duration(s.startSeconds)}`}><Icon name="play-fill" />{duration(s.startSeconds)}</button><span className={s.unclear ? 'text-secondary fst-italic' : ''}>{s.text}{s.unclear && <small> (unclear)</small>}{s.language && s.language !== a.primaryLanguage && <span className="tag ms-2">{s.language}</span>}</span></li>)}</ol> : <Empty icon="mic-mute" title="No speech was found in this video" />}
           </Card>
+          <Card title="The task" icon="clipboard-check" action={<Rating value={a.task.rating} />}><p>{area('task_relevance')?.comment}</p>{a.task.points.length > 0 && <ul className="task-points">{a.task.points.map((p) => <li key={p.requirement}><span className="flex-grow-1"><b>{p.requirement}</b><small className="d-block text-secondary">{p.note}</small></span><Rating value={p.covered} /></li>)}</ul>}</Card>
+          {a.sampleAnswer && <Card title="Your answer, corrected" icon="chat-quote"><p className="pre mb-0">{a.sampleAnswer}</p></Card>}
           {versions}
         </div>
         <div className="stack">
           {side}
-          <Card title="Summary" icon="stars"><p className="pre">{a.summary}</p><Areas areas={a.areas} /></Card>
+          <Card title="Summary" icon="stars"><p className="pre">{a.summary}</p><Areas areas={a.areas} short /></Card>
           <Section area={area('grammar')} title="Grammar" icon="spellcheck"><Mistakes items={of('grammar')} onSeek={seek} empty="No grammar mistakes were found" /></Section>
           <Section area={area('sentence_formation')} title="Sentences" icon="text-paragraph"><Mistakes items={of('sentence_formation')} onSeek={seek} empty="No sentences need correcting" /></Section>
           <Section area={area('vocabulary')} title="Vocabulary" icon="book"><Mistakes items={of('vocabulary')} onSeek={seek} empty="No wrong words were found" />{a.betterWords.length > 0 && <ul className="points mt-3">{a.betterWords.map((w) => <li key={w.used + w.better}><Icon name="lightbulb" /><span><b>{w.better}</b> instead of “{w.used}”. {w.why} <i>{w.example}</i></span></li>)}</ul>}</Section>
           <Section area={area('fluency')} title="Fluency" icon="soundwave" />
+          <Section area={area('delivery')} title="Speaking delivery" icon="volume-up" />
           <Section area={area('pronunciation')} title="Pronunciation" icon="megaphone">{of('pronunciation').length > 0 && <Mistakes items={of('pronunciation')} onSeek={seek} />}<small className="text-secondary">An accent is not a mistake.</small></Section>
-          <Card title="The task" icon="clipboard-check" action={<Rating value={a.task.rating} />}><p>{area('task_relevance')?.comment}</p>{a.task.points.length > 0 && <ul className="task-points">{a.task.points.map((p) => <li key={p.requirement}><span className="flex-grow-1"><b>{p.requirement}</b><small className="d-block text-secondary">{p.note}</small></span><Rating value={p.covered} /></li>)}</ul>}</Card>
           <Card title="What went well" icon="hand-thumbs-up">{a.strengths.length ? <Points items={a.strengths} /> : <Empty icon="mic" title="There was not enough speech to judge" />}</Card>
           <Card title="What to practise" icon="bullseye"><Advice items={a.weakAreas} /></Card>
-          {a.sampleAnswer && <Card title="Your answer, corrected" icon="chat-quote"><p className="pre mb-0">{a.sampleAnswer}</p></Card>}
         </div>
       </div>
     </>

@@ -42,10 +42,10 @@ export function openLive({ systemFor, hello, on }) {
   }
   function handleMessage(m) {
     if (m.setupComplete) {
-      const again = everReady; const resumed = Boolean(again && handle);
+      const again = everReady; const speak = greeted && !(again && handle);
       ready = true; everReady = true;
       on('ready', { again });
-      if (greeted && !resumed) send({ realtimeInput: { text: hello(again) } });
+      if (speak) send({ realtimeInput: { text: hello(again) } });
       return;
     }
     if (m.sessionResumptionUpdate?.resumable && m.sessionResumptionUpdate.newHandle) handle = m.sessionResumptionUpdate.newHandle;
