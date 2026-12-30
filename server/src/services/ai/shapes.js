@@ -10,6 +10,7 @@ export const RATINGS = ['strong', 'good', 'developing', 'needs_work', 'insuffici
 const MISTAKES = ['grammar', 'sentence_formation', 'vocabulary', 'pronunciation'];
 
 const text = (max) => z.string().transform((s) => s.trim().slice(0, max));
+const SUMMARY = 'Speaks to the learner directly: "You introduced yourself ...". Never he, she, his, her or the name.';
 const list = (item, max) => z.array(item).transform((a) => a.slice(0, max));
 const area = z.object({ rating: z.enum(RATINGS), comment: text(1500) });
 const weakAreas = list(z.object({ category: z.enum(Object.keys(CATEGORIES)), weakness: text(500), recommendation: text(1000), practice: text(1000) }), 8);
@@ -25,18 +26,18 @@ export const videoShape = z.object({
     video: z.int().describe('Number of the video, starting with 1'), startSeconds: z.number(), endSeconds: z.number(), language: text(60),
     text: text(4000).describe('Exact words in the language that was spoken'), unclear: z.boolean(),
   }), 600),
-  summary: text(2000),
+  summary: text(2000).describe(SUMMARY),
   areas: z.object({ grammar: area, sentence_formation: area, vocabulary: area, fluency: area, pronunciation: area, task_relevance: area, delivery: area }),
   mistakes: mistakes(MISTAKES),
   betterWords: list(z.object({ used: text(200), better: text(200), why: text(500), example: text(500) }), 15),
   task: z.object({ rating: z.enum(['on_task', 'partly_on_task', 'off_task', 'insufficient_evidence']), points: list(z.object({ requirement: text(500), covered: z.enum(['yes', 'partly', 'no']), note: text(500) }), 20) }),
   strengths: list(text(500), 8),
   weakAreas,
-  sampleAnswer: text(5000),
+  sampleAnswer: text(5000).describe('Only what the learner said, corrected. For every question without an answer, a sentence with the gap [your own answer]. Never invent a strength, role, number or other fact.'),
 });
 
 export const sessionShape = z.object({
-  summary: text(2000),
+  summary: text(2000).describe(SUMMARY),
   areas: z.object({ grammar: area, sentence_formation: area, vocabulary: area, fluency: area }),
   mistakes: mistakes(['grammar', 'sentence_formation', 'vocabulary']),
   strengths: list(text(500), 8),

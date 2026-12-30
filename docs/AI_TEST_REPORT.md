@@ -2,7 +2,7 @@
 
 30 December 2026, on one Windows computer with Node 24. Nothing was tested on the live site.
 
-**The speaking coach was tested with the real Gemini, using computer voices. Video feedback and conversation reports have no real result yet**, see the next part. All other runs used a small stand-in on the same computer with prepared answers. There, "pass" means that our app does the right thing with such answers. It says nothing about how well Gemini hears, corrects or speaks.
+**The speaking coach, video feedback and conversation reports were tested with the real Gemini, using computer voices. Videos and reports were tested with smaller models, not yet with `gemini-helium`**, see below. All other runs used a small stand-in on the same computer with prepared answers. There, "pass" means that our app does the right thing with such answers. It says nothing about how well Gemini hears, corrects or speaks.
 
 ## Results
 
@@ -15,6 +15,23 @@
 | Migration 009 up and back on MySQL 8.4 with data | Rows of all other tables identical |
 
 The 3 skipped tests need an S3 storage server. The AI tests are `server/tests/ai.test.js` (26 tests) and `server/tests/e2e/ai.mjs`.
+
+## Video feedback and reports with the real Gemini
+
+Second round on 30 December 2026 with a new key ([output](evidence/test-output/ai-real-gemini-2.txt)). The key still belonged to a free project whose requests for `gemini-helium` were used up. So **two smaller models of Google stood in for it**: `gemini-3.5-flash-lite` and `gemini-3.1-flash-lite`, set only for the test with `GEMINI_MODEL`. The code, the requests and the service are the real ones. How well `gemini-helium` itself judges is still not known.
+
+| Point | Result |
+|---|---|
+| Transcript keeps the mistakes as spoken | pass in every answer. The name "Meera" was written as "Mira" |
+| Corrections | all mistakes found in 4 of 5 runs with the final instructions; one run of `gemini-3.5-flash-lite` missed one |
+| Question without an answer is shown as missing | pass in every answer |
+| Video without speech: nothing invented | pass |
+| Report of a conversation | pass, 3 to 6 seconds |
+| Whole way in the app: hand in, feedback on the page, no marks and no approval changed, key in none of 556 answers | pass |
+| Google overloaded (503) | the app tried again by itself. The fourth try worked; the waiting time between tries was shortened for the test |
+| Speaking coach | pass at all levels two more times; at the end the free limit for conversations was reached too (code 1011), which the app recognised |
+
+Reading the answers showed three problems, now fixed in the instructions for Gemini: the corrected answer made up a strength that nobody had mentioned, mistakes were missed, and texts guessed the gender ("herself"). In the 5 answers after the last change the first and the third did not come back. `npm run ai:check` now looks for both.
 
 ## Against Google's real servers, without a valid key
 

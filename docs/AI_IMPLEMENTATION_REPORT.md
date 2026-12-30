@@ -21,7 +21,7 @@
 | Real voice conversation | Built, but never held with the real Gemini or a real person |
 | Quality of transcripts in English and Hindi | Can only be judged with real videos |
 | Pronunciation in the conversation report | Not judged, because the sound is not stored. Video feedback does rate it |
-| Tests with the real Gemini | Speaking coach passed. Video feedback and reports have no real result: the free project of the key ran out of requests. See [tests](AI_TEST_REPORT.md) |
+| Tests with the real Gemini | Speaking coach passed. Video feedback and reports passed with smaller Google models; `gemini-helium` itself is not tested yet, because the free project of the key ran out of requests. See [tests](AI_TEST_REPORT.md) |
 | Cost | Tokens are shown, but no money. No real usage was measured |
 
 ## Not done

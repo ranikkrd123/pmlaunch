@@ -1,0 +1,166 @@
+1. npm run ai:check with the final instructions, videos and reports with gemini-3.1-flash-lite
+
+Real Gemini, 2026-12-30T10:42:36.407Z, models gemini-3.1-flash-lite (generateContent) and gemini-live-1 (BidiGenerateContent)
+
+PASS  Key and models (1.5 s)
+      Both models can be used with this key
+FAIL  Voice: interrupting the coach (1.0 s)
+      QUOTA 1011 The AI service has reached its usage limit for now.
+FAIL  Voice, advanced: greeting, hearing the learner, answering (1.0 s)
+      QUOTA 1011 The AI service has reached its usage limit for now.
+PASS  Errors of Google are recognised: unreadable video (7.6 s)
+      unreadable video: BAD_MEDIA
+      (answer after 2.5 s)
+PASS  Video without speech: nothing invented (11.8 s)
+      speech: none, transcript parts: 0, tokens: 998 in, 483 out
+      (answer after 4.5 s)
+PASS  Video: transcript, corrections, task, missing answer (15.0 s)
+      "Good morning. My name is Mira. I am work in a software company since three years. Every day my manager give me many tasks, and I am having two brothers."
+      [grammar] I am work in a software company since three years. -> I have been working in a software company for three years.
+      [grammar] Every day my manager give me many tasks -> Every day my manager gives me many tasks
+      [grammar] I am having two brothers. -> I have two brothers.
+      yes: Say who you are and what you do (You stated your name and work location.)
+      no: What is your biggest strength as a project manager? (This was not addressed.)
+      task: partly_on_task; corrected answer: My name is Mira. I have been working in a software company for three years. My biggest strength as a project manager is [your own answer].
+      tokens: 2299 in, 1245 out
+PASS  Voice, beginner: greeting, hearing the learner, answering (32.3 s)
+      connected after 1433 ms, greeting after 565 ms, answer 255 ms after the last word (Google waits for a pause first)
+      coach words per turn: 19, 26
+      prompt tokens per usage message: 474, 943
+      coach: Hello and welcome! Today we will practice introducing yourself in English. To start, can you tell me your name?
+      student: Good morning. My name is Ravi. I am work in a software company since 3 years. She go to office every day.
+      coach: Good morning Ravi! It is great to meet you. Good. We usually say, I have been working in a software company. Can you try saying that?
+PASS  Voice, intermediate: greeting, hearing the learner, answering (34.9 s)
+      connected after 1449 ms, greeting after 440 ms, answer 243 ms after the last word (Google waits for a pause first)
+      coach words per turn: 24, 33
+      prompt tokens per usage message: 460, 970
+      coach: Hello and welcome! Today we are going to practice introducing yourself in English. To start, could you tell me a little bit about yourself?
+      student: Good morning. My name is Ravi. I am work in a software company since 3 years. She go to office every day.
+      coach: Good morning, Ravi. It is great to meet you. For your job, we usually say, "I have been working there for three years." What kind of work do you do at your company?
+      (answer after 2.6 s)
+PASS  Report of a conversation (2.6 s)
+      You introduced yourself by sharing your name, your job history, and your daily routine. You communicated your main points clearly, though there were a few errors with verb usage.
+      I am work in a software company since 3 years -> I have been working in a software company for 3 years
+      She go to office every day. -> I go to the office every day.
+      next: basics, level: intermediate (You can express complex ideas, but you still need practice with specific grammar structures regarding time and consistency.)
+      tokens: 545 in, 643 out
+PASS  Errors of Google are recognised: wrong model name, wrong key (0.3 s)
+      wrong model: NO_MODEL, wrong key: BAD_KEY
+
+Estimated cost at the prices of 30 December 2026: video and report 0.0235 USD, voice 0.0144 USD. Your Google bill is what counts.
+2 of 10 FAILED
+exit 1
+
+
+2. The app in Microsoft Edge with the real Gemini, videos and reports with gemini-3.5-flash-lite, before the instructions were improved
+
+PASS  administrator page: connected to the real Google, functions switched on (5 s)
+PASS  student handed in the video (8 s)
+PASS  coach greets with a real voice (12 s)
+PASS  coach page shows what the learner said (35 s)
+      coach: Coach, 0:07 Hello and welcome! Today we will practice introducing yourself. To start, what is your name?
+      student: You, 0:17 Good morning.
+      coach: Coach, 0:17 Good morning! It is great
+      student: You, 0:28 My name is Ravi. I am work in a software company since 3 years. She go to office every day.
+      coach: Coach, 0:28 Thank you, Ravi. You can say, "I have worked in a software company for three years." What
+      student: You Sorry, please stop. I have a question. What does the word deadline mean?
+      coach: Coach A deadline is the last day or time to finish a task. For example, if your project is due Friday, Friday is your deadline. Does that make sense?
+PASS  learner spoke while the coach was answering; the coach went on with the new question (56 s)
+PASS  conversation report after 5 s (60 s)
+Day 1: Introduce yourself
+AI feedback for attempt 1, submitted 30 Dec 2026, 4:01 pm
+View submission
+Made by AI, so it can contain mistakes. It is practice advice and never changes your marks. Your trainer decides about marks and approval.
+Transcript
+Clear, mainly English
+0:00
+Good morning. My name is Mira.
+0:03
+I am work in a software company since three years.
+0:07
+Everyday my manager give me many tasks and I am having two brothers.
+The task
+Fits in part
+Missed the question about the biggest strength as a project manager and included irrelevant personal details.
+Say who you are
+Stated name clearly.
+Covered
+Say what you do, where you work and since when
+Mentioned workplace and duration, but omitted specific role details.
+In part
+State your biggest strength as a project manager
+Did not answer this question.
+Missing
+Your answer, corrected
+Good morning. My name is Mira. I have been working in a software company for three years as a project manager. My biggest strength as a project manager is my strong communication skill, which helps me keep all team members aligned.
+Summary
+Mira introduced herself and mentioned her workplace duration, but included irrelevant details about her family and made several grammar and tense errors.
+Grammar
+Needs practice
+Sentence formation
+Getting there
+Vocabulary
+Good
+Fluency
+Good
+Pronunciation
+Strong
+Task relevance
+Getting there
+Speaking delivery
+Good
+Grammar
+Needs practice
+Used incorrect verb tenses and forms, such as 'I am work' instead of 'I have worked' and 'manager give' instead of 'manager gives'.
+Grammar
+ 0:03
+You said:
+ I am work in a software company since three years.
+Better:
+ I have been working in a software company for three years.
+Use the present perfect continuous tense with 'since' or 'for' to describe an action that started in the past and continues into the present.
+Grammar
+ 0:07
+You said:
+ Everyday my manager give me many tasks
+Better:
+ Every day my manager gives me many tasks.
+Subject-verb agreement requires an 's' on the singular third-person verb in the present simple tense.
+Sentences
+Getting there
+Sentences are generally easy to follow, but connected unrelated thoughts together.
+No sentences need correcting
+Vocabulary
+Good
+Used clear and understandable everyday vocabulary.
+No wrong words were found
+responsibilities instead of “tasks”. Responsibilities sounds more professional in a project management context. My manager assigns various project responsibilities to me.
+Fluency
+Good
+Spoke at a steady pace with minimal pausing.
+Speaking delivery
+Good
+Good volume and clear voice projection.
+Pronunciation
+Strong
+Clear pronunciation with easy-to-understand articulation.
+An accent is not a mistake.
+What went well
+Clear and confident speaking voice
+Good articulation and pronunciation
+What to practise
+Grammar
+Mixing up present simple and present continuous tenses with duration.
+Practice using 'have been working' for actions continuing over a period.
+Try this today: Write down five sentences about your work history using 'have been working for...'.
+Task relevance
+Including irrelevant information and missing prompt questions.
+Always check the question list before speaking to ensure all points are answered.
+Try this today: Read through all prompt questions first and bullet-point your answers before recording.
+ The transcript and this feedback are deleted on 30 Mar 2027. Your video and your marks stay.
+PASS  video feedback at most 438 s after handing in (446 s)
+PASS  submission still waits for the administrator and has no marks (446 s)
+AI management | AI gives advice. Marks and approval stay with you. | Overview | Usage | Video feedback | Conversations | Recommendations | Failures | Conversations now | 0 | Videos waiting | 0 | Videos without feedback | 0 | After all tries | Tokens today | 8,197 | Functions and limits | AI feedback for videos | New video submissions are sent to Google Gemini. | Speaking coach | Students can talk with Gemini. Their voice is not recorded. | Videos per student and day | Videos per day for all students | Longest video (minutes) | Conversations per student and day | Longest conversation (minutes) | Conversations at the same time | Levels students can choose | Beginner | Intermediate | Advanced | Save | Connection | Check connection | Key | Set on the server | Videos and reports | gemini-3.5-flash-lite | Conversations | gemini-live-1 | Students with checked age | 1 of 2. Only they can use AI. Check the age on the page of a student under Users. | Kept for | 90 days, then transcripts and reports are deleted | The key and the models are set in the environment of the server. | AI per program | IT Project Manager Training – 90 Days | Synthetic test program | Weak areas of all students | Last 30 days | Grammar | 2 | Task relevance | 1 | Usage of the last 30 days | Function	Calls	Failed	Time	Tokens in	Tokens out	Tokens in total | Video feedback	4	3	1 min	2,163	1,187	3,350 | Conversations	1	0	1 min	2,311	1,424	3,735 | Conversation reports	1	0	–	559	553	1,112 | Token numbers come from Gemini. What they cost is shown in your Google account.
+PASS  the key is in none of 556 answers to the browser (448 s)
+ALL PASSED 1
+exit 0

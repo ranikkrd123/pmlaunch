@@ -128,6 +128,8 @@ await Promise.all([
     need(/am work/i.test(said), `The transcript was corrected instead of written as spoken:\n${report}`);
     need(r.mistakes.length >= 3, `Fewer than 3 of at least 4 mistakes found:\n${report}`);
     need(r.result.task.points.some((p) => p.covered === 'no' && /strength/i.test(p.requirement)), `The missing answer was not noticed:\n${report}`);
+    need(!/strength[^.\[]*\bis (?!\[)/i.test(r.result.sampleAnswer), `The corrected answer makes up a strength that nobody mentioned:\n${report}`);
+    need(!/\b(he|she|himself|herself)\b/i.test(r.result.summary), `The summary guesses the gender: ${r.result.summary}\n${report}`);
     return report;
   }),
   step('Video without speech: nothing invented', async () => {
