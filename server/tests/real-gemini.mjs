@@ -33,6 +33,17 @@ async function step(name, fn) {
   results.push(ok);
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name} (${((Date.now() - t) / 1000).toFixed(1)} s)\n${String(text).split('\n').map((l) => `      ${l}`).join('\n')}`);
 }
+/** Google is sometimes overloaded (503). The app tries again, up to five times; so does this. Every failure is printed. */
+async function patient(request) {
+  for (let n = 1; ; n += 1) {
+    const t = Date.now();
+    try { const r = await generateJson(request); console.log(`      (answer ${n > 1 ? `at try ${n} ` : ''}after ${((Date.now() - t) / 1000).toFixed(1)} s)`); return r; } catch (e) {
+      console.log(`      (try ${n} failed after ${((Date.now() - t) / 1000).toFixed(1)} s: ${e.code ?? e.message} ${e.status ?? ''})`);
+      if (!e.retry || n === 5) throw e;
+      await new Promise((next) => { setTimeout(next, n * 10_000); });
+    }
+  }
+}
 const load = (name) => fs.readFile(path.join(import.meta.dirname, 'fixtures', name));
 const pcmOf = (wav) => wav.subarray(wav.indexOf('data') + 8);
 const answerSound = pcmOf(await load('speech.wav')); const interruptSound = pcmOf(await load('real-interrupt.wav'));
@@ -48,7 +59,7 @@ async function analyse(name, seconds) {
   const file = await uploadFile({ store: { read: async (_key, start, length) => bytes.subarray(start, start + length) }, key: name, size: bytes.length, mimeType: 'video/mp4' });
   try {
     await waitUntilReady(file, { pause: 1000 });
-    const { data, usage } = await generateJson({ system: VIDEO_SYSTEM, schema: videoShape, parts: [{ fileData: { fileUri: file.uri, mimeType: file.mimeType } }, { text: videoTask({ task: TASK, phaseNumber: 1, questions: QUESTIONS, videos: [{ seconds }] }) }] });
+    const { data, usage } = await patient({ system: VIDEO_SYSTEM, schema: videoShape, parts: [{ fileData: { fileUri: file.uri, mimeType: file.mimeType } }, { text: videoTask({ task: TASK, phaseNumber: 1, questions: QUESTIONS, videos: [{ seconds }] }) }] });
     priceText(usage);
     return { ...tidy(data, [{ id: 1, durationSeconds: seconds }]), usage };
   } finally { need(await deleteFile(file), 'The copy at Google could not be deleted'); }
@@ -144,7 +155,7 @@ await Promise.all([
 ]);
 await step('Report of a conversation', async () => {
   const messages = conversations.intermediate ?? conversations.beginner; need(messages?.length, 'There is no conversation to report on');
-  const { data, usage } = await generateJson({ system: SESSION_SYSTEM, schema: sessionShape, maxOutputTokens: 12_288, parts: [{ text: sessionTask({ topic: TOPIC, level: 'intermediate', dayNumber: 1, topics: [{ key: 'basics', title: TOPIC.title }], messages }) }] });
+  const { data, usage } = await patient({ system: SESSION_SYSTEM, schema: sessionShape, maxOutputTokens: 12_288, parts: [{ text: sessionTask({ topic: TOPIC, level: 'intermediate', dayNumber: 1, topics: [{ key: 'basics', title: TOPIC.title }], messages }) }] });
   priceText(usage);
   const mistakes = groundMistakes(data.mistakes, messages.filter((m) => m.role === 'student'));
   need(standIn || mistakes.length, 'No correction in a conversation with mistakes');

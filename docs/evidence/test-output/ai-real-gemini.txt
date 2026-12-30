@@ -1,0 +1,71 @@
+npm run ai:check with the real Gemini. Stopped by a time limit of 580 s during the last checks.
+
+Real Gemini, 2026-12-30T08:07:24.806Z, models gemini-helium (generateContent) and gemini-live-1 (BidiGenerateContent)
+
+PASS  Key and models (0.4 s)
+      Both models can be used with this key
+PASS  Errors of Google are recognised: unreadable video (7.1 s)
+      unreadable video: BAD_MEDIA
+      (try 1 failed after 8.2 s: UNAVAILABLE 503)
+PASS  Voice: interrupting the coach (23.7 s)
+      the coach stopped 430 ms after the learner began to speak
+      coach: Hello and
+      student: Sorry, please stop. I have a question. What does the word deadline mean?
+      coach: A deadline is the exact time when a task must be finished. For example, if your work is due on Friday, Friday is your deadline. Now, let's start with you. What is your name?
+PASS  Voice, beginner: greeting, hearing the learner, answering (31.2 s)
+      connected after 1466 ms, greeting after 421 ms, answer 485 ms after the last word (Google waits for a pause first)
+      coach words per turn: 15, 30
+      prompt tokens per usage message: 473, 905
+      coach: Hello and welcome! Today, we will practice introducing yourself. Can you tell me your name?
+      student: Good morning. My name is Ravi. I am work in a software company since 3 years. She go to office every day.
+      coach: Good morning, Ravi. It is great to meet you. For your job, we usually say, "I have worked in a software company for three years." What is your role there?
+      (try 2 failed after 5.6 s: UNAVAILABLE 503)
+PASS  Voice, intermediate: greeting, hearing the learner, answering (36.4 s)
+      connected after 1854 ms, greeting after 446 ms, answer 239 ms after the last word (Google waits for a pause first)
+      coach words per turn: 29, 36
+      prompt tokens per usage message: 459, 1022
+      coach: Welcome, I am glad you could join. Today, we will practice introducing yourself for your project management work. To begin, could you tell me a little bit about yourself?
+      student: Good morning. My name is Ravi. I am work in a software company since 3 years. She go to office every day.
+      coach: Good morning, Ravi. It is great to meet you. For your work, we usually say, "I have been working for three years," and "I go to the office." What kind of work do you do there?
+PASS  Voice, advanced: greeting, hearing the learner, answering (36.5 s)
+      connected after 1172 ms, greeting after 859 ms, answer 295 ms after the last word (Google waits for a pause first)
+      coach words per turn: 26, 32
+      prompt tokens per usage message: 463, 1034
+      coach: Welcome, let's work on your professional self-introduction and daily project management sentences today. To start, could you please introduce yourself and tell me about your background?
+      student: Good morning. My name is Ravi. I am work in a software company since 3 years. She go to office every day.
+      coach: Good morning, Ravi. Regarding your experience, we usually say, "I have been working in a software company for three years." Could you tell me what your specific role is within that team?
+      (try 1 failed after 187.2 s: UNAVAILABLE 503)
+      (try 3 failed after 201.8 s: UNAVAILABLE 503)
+      (try 2 failed after 70.1 s: UNAVAILABLE 503)
+      (try 4 failed after 118.0 s: UNAVAILABLE 503)
+      (try 5 failed after 0.8 s: QUOTA 429)
+FAIL  Video: transcript, corrections, task, missing answer (443.8 s)
+      QUOTA 429 The AI service has reached its usage limit for now.
+      (try 3 failed after 177.3 s: UNAVAILABLE 503)
+      (try 4 failed after 0.4 s: QUOTA 429)
+      (try 5 failed after 0.8 s: QUOTA 429)
+FAIL  Video without speech: nothing invented (546.6 s)
+      QUOTA 429 The AI service has reached its usage limit for now.
+      (try 1 failed after 0.5 s: QUOTA 429)
+      (try 2 failed after 0.5 s: QUOTA 429)
+      (try 3 failed after 0.4 s: QUOTA 429)
+exit 124
+
+
+The app in Microsoft Edge with the real Gemini, computer voice as microphone:
+
+PASS  administrator page: connected to the real Google, functions switched on (4 s)
+PASS  student handed in the video (8 s)
+PASS  coach greets with a real voice (11 s)
+PASS  coach page shows what the learner said (35 s)
+      coach: Coach, 0:08 Hello! Welcome. Today, we will practice introducing yourself, so let's start with your name. What is your name?
+      student: You, 0:28 Good morning. My name is Ravi. I am work in a software company since 3 years. She go to office every day.
+      coach: Coach, 0:28 Good morning, Ravi! It is great to meet you. Good. We usually say, "I
+      student: You Sorry, please stop. I have a question. What does the word deadline mean?
+      coach: Coach A deadline is the exact time or day when a task must be finished. For example, if your work must be done by Friday, Friday is your deadline. Now, let's
+PASS  learner spoke while the coach was answering; the coach went on with the new question (55 s)
+FAIL locator.waitFor: Timeout 400000ms exceeded.
+Call log:
+  - waiting for getByText('Next step') to be visible
+ []
+exit 1

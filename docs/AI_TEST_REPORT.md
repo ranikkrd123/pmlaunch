@@ -2,7 +2,7 @@
 
 30 December 2026, on one Windows computer with Node 24. Nothing was tested on the live site.
 
-**No test used a working key, so nothing is known about real transcripts, corrections or voices.** No key was set. A small stand-in on the same computer answered like Google's service, with prepared answers. The microphone was the test sound of the browser. "Pass" below therefore means: our app does the right thing with such answers. It says nothing about how well Gemini hears, corrects or speaks.
+**The speaking coach was tested with the real Gemini, using computer voices. Video feedback and conversation reports have no real result yet**, see the next part. All other runs used a small stand-in on the same computer with prepared answers. There, "pass" means that our app does the right thing with such answers. It says nothing about how well Gemini hears, corrects or speaks.
 
 ## Results
 
@@ -24,7 +24,23 @@ The 3 skipped tests need an S3 storage server. The AI tests are `server/tests/ai
 | Google refuses a wrong key; the app recognises it for all four and shows a safe text | pass |
 | Field names of the video and report requests are in Google's [public description](https://generativelanguage.googleapis.com/$discovery/rest?version=v1beta) of 23 December 2026 | pass |
 
-Everything else with the real Gemini is **not run**: transcript, missing answer, corrections, three levels, interrupting, delay, session report, usage, cost. The test for it is ready: `npm run ai:check`. It refuses to run without a key and against anything but Google. Its own mechanics were tried with the stand-in, which does not count as a result.
+## With the real Gemini
+
+Run on 30 December 2026 with a key that the owner gave for this test ([output](evidence/test-output/ai-real-gemini.txt)). Only computer voices and made-up people.
+
+| Point | Result |
+|---|---|
+| Both models can be used with the key; an unreadable video is recognised | pass |
+| Speaking at beginner, intermediate and advanced level: greets, hears the learner, corrects, stays with English | pass, twice each |
+| Time from the last word to the answer | 0.2 to 0.5 seconds |
+| Interrupting: the coach stops and answers the new question | pass, after 0.43 and 0.47 seconds |
+| Whole conversation in the app in Microsoft Edge, with interruption and both transcripts | pass |
+| Usage of that conversation of 45 seconds | 1,520 tokens in, 1,131 out |
+| Video feedback, video without speech | **failed**: Google answered 503 "high demand", then 429 |
+| Report of a conversation | **no result**, same reason |
+| Real wrong model name with a working key | not reached |
+
+The 429 names the cause: the key belongs to a project on the free tier, with 20 requests per day for `gemini-helium`. Two test runs and several single probes used them up. The app kept the video and the report in its queue, as intended. To finish, use a key of a project with active billing and run `npm run ai:check` again.
 
 ## Age check
 
