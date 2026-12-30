@@ -22,7 +22,7 @@ client/ (React 19, Vite, Bootstrap 5)  --/api-->  server/ (Express 5, REST)
 | Revision | A new `submissions` row with the next number. Submitted rows and files are never changed or deleted |
 | Mark changes | A new `evaluations` version plus an activity-log entry with before/after values |
 | Score history | Scores snapshot the criterion name and maximum, answers snapshot the question text |
-| Uploads | 8 MB resumable parts through the API; content is parsed on completion before the file is accepted |
+| Uploads | Resumable parts of 2 MB (8 MB with S3) through the API, no size limit unless one is set; content is parsed on completion before the file is accepted |
 | Playback | Short-lived signed URL, issued after an ownership check; the local driver re-checks the session on every request |
 | Sessions | 15-minute JWT in memory + rotating refresh token in an httpOnly SameSite=Strict cookie |
 

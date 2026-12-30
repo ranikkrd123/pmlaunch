@@ -95,7 +95,7 @@ update('/tasks/:id', s.taskBody, async (id, b, c) => content.presentTask(await c
 update('/tasks/:id/status', s.statusBody, (id, b, c) => content.setTaskStatus(id, b.status, c));
 remove('/tasks/:id', content.deleteTask);
 r.post('/tasks/:id/duplicate', byId, async (req, res) => res.status(201).json(content.presentTask(await content.duplicateTask(req.ids.id, req.ctx))));
-r.post('/tasks/:id/files', validate({ params: s.idParam, query: s.fileQuery }), express.raw({ type: '*/*', limit: `${env.MAX_DOCUMENT_MB}mb` }), async (req, res) => {
+r.post('/tasks/:id/files', validate({ params: s.idParam, query: s.fileQuery }), express.raw({ type: '*/*', limit: `${env.MAX_DOCUMENT_MB || 25}mb` }), async (req, res) => {
   const { fileName, title } = req.filters;
   const ext = extensionOf(fileName);
   if (!(await Task.findByPk(req.ids.id))) throw notFound('Task');
@@ -163,12 +163,12 @@ r.get('/reports', validate({ query: s.reportQuery }), async (req, res) => {
 });
 
 // Settings and logs
-const settingsView = async () => ({ ...(await getSettings()), limits: { maxVideoMb: env.MAX_VIDEO_MB, maxDocumentMb: env.MAX_DOCUMENT_MB, videoFormats: Object.keys(VIDEO_FORMATS) }, storage: env.STORAGE_DRIVER, timezone: env.APP_TIMEZONE });
+const settingsView = async () => ({ ...(await getSettings()), limits: { maxVideoMb: env.MAX_VIDEO_MB || null, maxDocumentMb: env.MAX_DOCUMENT_MB || null, videoFormats: Object.keys(VIDEO_FORMATS) }, storage: env.STORAGE_DRIVER, timezone: env.APP_TIMEZONE });
 r.get('/settings', async (_req, res) => res.json(await settingsView()));
 r.put('/settings', validate({ body: s.settingsBody }), async (req, res) => {
   const fields = {};
-  if (req.body.maxVideoMb > env.MAX_VIDEO_MB) fields.maxVideoMb = `The server allows at most ${env.MAX_VIDEO_MB} MB`;
-  if (req.body.maxDocumentMb > env.MAX_DOCUMENT_MB) fields.maxDocumentMb = `The server allows at most ${env.MAX_DOCUMENT_MB} MB`;
+  if (env.MAX_VIDEO_MB && req.body.maxVideoMb > env.MAX_VIDEO_MB) fields.maxVideoMb = `The server allows at most ${env.MAX_VIDEO_MB} MB`;
+  if (env.MAX_DOCUMENT_MB && req.body.maxDocumentMb > env.MAX_DOCUMENT_MB) fields.maxDocumentMb = `The server allows at most ${env.MAX_DOCUMENT_MB} MB`;
   if (Object.keys(fields).length) throw invalid(Object.values(fields)[0], fields);
   await sequelize.transaction(async (transaction) => {
     const before = await getSettings(transaction);

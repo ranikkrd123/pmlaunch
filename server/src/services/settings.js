@@ -4,8 +4,8 @@ import { VIDEO_FORMATS } from '../storage/probe.js';
 
 export const DEFAULTS = {
   platformName: 'Training CRM',
-  maxVideoMb: Math.min(500, env.MAX_VIDEO_MB),
-  maxDocumentMb: Math.min(20, env.MAX_DOCUMENT_MB),
+  maxVideoMb: null, // null = no limit
+  maxDocumentMb: null,
   allowedVideoFormats: Object.keys(VIDEO_FORMATS),
   defaultDueDays: 1,
   reminderHours: 6,
@@ -15,8 +15,9 @@ export async function getSettings(transaction) {
   const rows = await Setting.findAll({ transaction });
   const saved = Object.fromEntries(rows.map((r) => [r.settingKey, JSON.parse(r.settingValue)]));
   const all = { ...DEFAULTS, ...saved };
-  all.maxVideoMb = Math.min(all.maxVideoMb, env.MAX_VIDEO_MB);
-  all.maxDocumentMb = Math.min(all.maxDocumentMb, env.MAX_DOCUMENT_MB);
+  const capped = (own, server) => (own && server ? Math.min(own, server) : own || server || null);
+  all.maxVideoMb = capped(all.maxVideoMb, env.MAX_VIDEO_MB);
+  all.maxDocumentMb = capped(all.maxDocumentMb, env.MAX_DOCUMENT_MB);
   return all;
 }
 

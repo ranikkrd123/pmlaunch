@@ -34,7 +34,7 @@ server {
   listen 443 ssl http2;
   server_name training.example.com;
   # ssl_certificate ...
-  client_max_body_size 30m;            # above UPLOAD_CHUNK_MB and MAX_DOCUMENT_MB
+  client_max_body_size 30m;            # above one upload part (at least 8 MB) and 25 MB for reference files
   location / {
     proxy_pass http://127.0.0.1:4100;
     proxy_set_header Host $host;

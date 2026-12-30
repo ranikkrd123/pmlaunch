@@ -13,6 +13,7 @@ const MB = 1024 * 1024;
 const EXPIRY_MS = 48 * 3600_000;
 const STUCK_MS = 5 * 60_000;
 const MAX_FILES = 10;
+const S3_MAX_PARTS = 10_000;
 const VIDEO_TASKS = ['video', 'video_written', 'multiple_files'];
 
 export const safeName = (name) => name.replace(/^.*[\\/]/, '').replace(/[\u0000-\u001f\u007f<>:"|?*]/g, '_').slice(-200);
@@ -45,15 +46,27 @@ export async function initUpload(userId, { taskId, kind, fileName, size }, ctx) 
   const formats = kind === 'video' ? settings.allowedVideoFormats : Object.keys(DOCUMENT_FORMATS);
   if (!formats.includes(ext)) throw invalid(`This file type is not allowed. Use: ${formats.join(', ').toUpperCase()}`, { file: 'type' });
   const limit = kind === 'video' ? settings.maxVideoMb : settings.maxDocumentMb;
-  if (size > limit * MB) throw invalid(`The file is too large. The limit is ${limit} MB.`, { file: 'size' });
+  if (limit && size > limit * MB) throw invalid(`The file is too large. The limit is ${limit} MB.`, { file: 'size' });
   if (size < 1) throw invalid('The file is empty', { file: 'size' });
+  if (storage.driver === 's3' && size > S3_MAX_PARTS * env.UPLOAD_CHUNK_MB * MB) throw invalid('The file is too large for the storage of this server.', { file: 'size' });
 
+  const replaced = [];
+  let resumed = false;
   const upload = await sequelize.transaction(async (transaction) => {
     const row = await lockAssignment(userId, taskId, transaction);
     const task = await Task.findByPk(row.taskId, { transaction, paranoid: false });
     if (kind === 'video' && !VIDEO_TASKS.includes(task.submissionType)) throw invalid('This task does not take a video');
     const draft = await ensureDraft(row, ctx, transaction);
     if (await SubmissionFile.count({ where: { submissionId: draft.id }, transaction }) >= MAX_FILES) throw invalid(`You can attach up to ${MAX_FILES} files`);
+    // Phones do not always recognise a file that is chosen again. The same video continues; anything else takes the place of the unfinished one.
+    const open = await Upload.findAll({ where: { submissionId: draft.id, userId, kind, status: 'uploading' }, order: [['createdAt', 'DESC']], transaction });
+    const same = kind === 'video' && open.find((u) => u.originalName === safeName(fileName) && Number(u.totalSize) === size && u.expiresAt > new Date() && (storage.driver === 'local' || u.storageUploadId));
+    if (same) { resumed = true; return same; }
+    const single = kind === 'video' && task.submissionType !== 'multiple_files';
+    for (const u of open.filter((x) => single || x.originalName === safeName(fileName))) {
+      const [stopped] = await Upload.update({ status: 'cancelled' }, { where: { id: u.id, status: 'uploading' }, transaction });
+      if (stopped) replaced.push(u);
+    }
     return Upload.create({
       id: crypto.randomUUID(), userId, submissionId: draft.id, kind, originalName: safeName(fileName),
       mimeType: kind === 'video' ? VIDEO_FORMATS[ext].mime : DOCUMENT_FORMATS[ext],
@@ -62,6 +75,8 @@ export async function initUpload(userId, { taskId, kind, fileName, size }, ctx) 
       expiresAt: new Date(Date.now() + EXPIRY_MS),
     }, { transaction });
   });
+  if (resumed) return present(upload);
+  for (const u of replaced) await discard(u, 'cancelled', 'Replaced by another file');
   await upload.update({ storageUploadId: await storage.createMultipart(upload.storageKey, upload.id, upload.mimeType) });
   return present(upload);
 }
@@ -78,8 +93,10 @@ export async function putPart(userId, id, partNumber, body) {
     await discard(upload, 'failed', 'Content is not a video');
     throw invalid('This file is not a valid video', { file: 'content' });
   }
-  const etag = await storage.putPart({ ...target(upload), partNumber, body });
+  const etag = await storage.putPart({ ...target(upload), partNumber, body, offset: (partNumber - 1) * upload.chunkSize });
   await UploadPart.upsert({ uploadId: id, partNumber, sizeBytes: body.length, etag });
+  // A large file on a slow connection can take days. It only expires when nothing arrives any more.
+  if (upload.expiresAt - Date.now() < EXPIRY_MS - 3600_000) await Upload.update({ expiresAt: new Date(Date.now() + EXPIRY_MS) }, { where: { id, status: 'uploading' } });
 }
 
 async function discard(upload, status, error) {

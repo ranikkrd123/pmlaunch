@@ -1,6 +1,6 @@
 import express, { Router } from 'express';
 import { env } from '../config/env.js';
-import { authenticate, studentOnly, validate } from '../middleware/index.js';
+import { authenticate, studentOnly, uploadPartLimiter, validate } from '../middleware/index.js';
 import { studentAnalytics } from '../services/analytics.js';
 import { checkDay, getProgress } from '../services/programs.js';
 import * as student from '../services/student.js';
@@ -41,7 +41,8 @@ r.get('/submissions/:id', byId, async (req, res) => res.json(await getSubmission
 
 r.post('/uploads', validate({ body: s.uploadInitBody }), async (req, res) => res.status(201).json(await uploads.initUpload(req.user.id, req.body, req.ctx)));
 r.get('/uploads/:id', validate({ params: s.uploadId }), async (req, res) => res.json(await uploads.getUpload(req.user.id, req.ids.id)));
-r.put('/uploads/:id/parts/:part', validate({ params: s.partParams }), express.raw({ type: '*/*', limit: env.UPLOAD_CHUNK_MB * 1024 * 1024 }), async (req, res) => {
+// At least 8 MB, so that uploads which began with larger parts can still be finished.
+r.put('/uploads/:id/parts/:part', uploadPartLimiter, validate({ params: s.partParams }), express.raw({ type: '*/*', limit: Math.max(8, env.UPLOAD_CHUNK_MB) * 1024 * 1024 }), async (req, res) => {
   await uploads.putPart(req.user.id, req.ids.id, req.ids.part, req.body);
   res.status(204).end();
 });

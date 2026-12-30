@@ -38,7 +38,10 @@ const limiter = (options) => rateLimit({
   handler: (_req, _res, next) => next(new HttpError(429, 'Too many attempts. Wait a few minutes and try again.', { code: 'RATE_LIMITED' })),
   ...options,
 });
-export const apiLimiter = limiter({ windowMs: 60_000, limit: env.isTest ? 100_000 : 600 });
+const isUploadPart = (req) => req.method === 'PUT' && /^\/api\/student\/uploads\/[^/]+\/parts\/\d+$/.test(req.originalUrl);
+export const apiLimiter = limiter({ windowMs: 60_000, limit: env.isTest ? 100_000 : 600, skip: isUploadPart });
+// Parts of files have their own, wider limit: several students can share one address, and a large file has many parts.
+export const uploadPartLimiter = limiter({ windowMs: 60_000, limit: env.isTest ? 100_000 : 6000 });
 // Two limits: one per account + address, and a wider one per address against password spraying.
 export const loginLimiters = [
   limiter({ windowMs: 15 * 60_000, limit: 50, skipSuccessfulRequests: true }),
