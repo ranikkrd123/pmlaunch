@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Async, Card, Confirm, FormError, Icon, PageHeader, Progress, Status, VideoPlayer, useAction, useToast } from '../../components/ui.jsx';
+import { AiVideoNotice } from '../../components/ai.jsx';
 import { celebrate } from '../../components/play.jsx';
 import { EvaluationResult } from '../../components/work.jsx';
 import { api, errorInfo, openFile } from '../../lib/api.js';
@@ -121,7 +122,7 @@ function Work({ t, reload }) {
         <div className="d-flex flex-wrap gap-2 align-items-center"><button type="button" className="btn btn-primary" disabled={form.busy || active > 0 || missing.length > 0} onClick={() => setConfirm(true)}>{form.busy ? 'Submitting…' : 'Submit assignment'}</button><button type="button" className="btn btn-outline-secondary" disabled={saved.state === 'saving' || form.busy} onClick={() => save().then(() => toast('Draft saved'), () => {})}>Save draft</button><small className={saved.state === 'error' ? 'text-danger' : 'text-secondary'} role="status">{status}</small></div>
         {(missing.length > 0 || active > 0) && <p className="text-secondary mt-2 mb-0">{active > 0 ? 'Wait for the upload to finish.' : `Still needed: ${missing.join(', ')}.`}</p>}
       </Card>
-      {confirm && <Confirm title="Submit this assignment?" body="You cannot change it after submitting, unless your trainer asks for a revision." action="Submit" onClose={() => setConfirm(false)} onConfirm={async () => { submit(); }} />}
+      {confirm && <Confirm title="Submit this assignment?" body={<>You cannot change it after submitting, unless your trainer asks for a revision.<AiVideoNotice type={task.submissionType} /></>} action="Submit" onClose={() => setConfirm(false)} onConfirm={async () => { submit(); }} />}
     </>
   );
 }

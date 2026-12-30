@@ -32,6 +32,15 @@ api.interceptors.response.use((r) => r, async (error) => {
   return api({ ...config, retried: true });
 });
 
+/** A long answer that is read while it arrives. Axios cannot do this in the browser. */
+export async function openStream(url, signal) {
+  const get = () => fetch(`/api${url}`, { signal, cache: 'no-store', headers: { 'X-Requested-With': 'training-crm', ...(accessToken && { Authorization: `Bearer ${accessToken}` }) } });
+  let res = await get();
+  if (res.status === 401) { await refreshSession(); res = await get(); }
+  if (!res.ok) throw Object.assign(new Error('The connection was refused'), { code: (await res.json().catch(() => null))?.error?.code });
+  return res.body;
+}
+
 export function errorInfo(err) {
   const e = err?.response?.data?.error;
   if (e?.message) return { message: e.message, fields: e.fields ?? {}, code: e.code, status: err.response.status };

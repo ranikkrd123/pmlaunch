@@ -50,7 +50,7 @@ export const tone = (seconds, hz = 220) => {
  * state.script: what coach and student say, one pair per exchange; state.liveRefuse: HTTP status for new conversations
  */
 export async function startFake({ port = 0, heard = 32_000, speech = 0.2 } = {}) {
-  const state = { video: videoAnswer(), report: sessionAnswer(), fail: null, raw: null, fileStates: ['PROCESSING', 'ACTIVE'], requests: [], generated: [], files: new Map(), deleted: [], setups: [], hellos: [], audioBytes: 0, liveRefuse: 0, sockets: new Set(), protocolErrors: [], delay: 0,
+  const state = { video: videoAnswer(), report: sessionAnswer(), fail: null, raw: null, fileStates: ['PROCESSING', 'ACTIVE'], requests: [], generated: [], files: new Map(), deleted: [], setups: [], hellos: [], audioBytes: 0, liveRefuse: 0, lastLoud: 0, interrupted: 0, sockets: new Set(), protocolErrors: [], delay: 0,
     script: [['Hello! Today we talk about your work. What do you do?', 'I am work in a software company in Pune with my team.'], ['Nice! We usually say: I work in a software company. What do you like about your job?', 'I like to talk with clients and I solve their problems every day.'], ['That is a good answer. How do you start your working day?', 'I check my email and then I join the daily standup meeting.']] };
   const wrong = (text) => { state.protocolErrors.push(text); };
   let files = 0;
@@ -102,14 +102,16 @@ export async function startFake({ port = 0, heard = 32_000, speech = 0.2 } = {})
     wss.handleUpgrade(req, socket, head, (ws) => talk(ws));
   });
   state.turn = 0;
+  /** As if the student had started to talk over the coach. */
+  state.interrupt = () => { state.interrupted += 1; for (const ws of state.sockets) ws.send(JSON.stringify({ serverContent: { interrupted: true } })); };
   function talk(ws) {
     state.sockets.add(ws); ws.on('close', () => state.sockets.delete(ws));
     const send = (m) => ws.readyState === 1 && ws.send(Buffer.from(JSON.stringify(m)));
     let ready = false; let bytes = 0; let busy = false;
     const say = async (text) => {
       busy = true;
-      const words = text.split(' '); const sound = tone(speech, 200 + state.turn * 20);
-      for (let i = 0; i < words.length; i += 4) { send({ serverContent: { outputTranscription: { text: `${words.slice(i, i + 4).join(' ')} ` } } }); send({ serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: sound.toString('base64') } }] } } }); await new Promise((next) => { setTimeout(next, speech ? 30 : 0); }); }
+      const stopAt = state.interrupted; const words = text.split(' '); const sound = tone(speech, 200 + state.turn * 20);
+      for (let i = 0; i < words.length && stopAt === state.interrupted; i += 4) { send({ serverContent: { outputTranscription: { text: `${words.slice(i, i + 4).join(' ')} ` } } }); send({ serverContent: { modelTurn: { parts: [{ inlineData: { mimeType: 'audio/pcm;rate=24000', data: sound.toString('base64') } }] } } }); await new Promise((next) => { setTimeout(next, speech ? 30 : 0); }); }
       send({ serverContent: { generationComplete: true } }); send({ serverContent: { turnComplete: true }, usageMetadata: { promptTokenCount: 100, responseTokenCount: 40, totalTokenCount: 140 } });
       busy = false; bytes = 0;
     };
@@ -126,7 +128,8 @@ export async function startFake({ port = 0, heard = 32_000, speech = 0.2 } = {})
       const audio = m.realtimeInput?.audio;
       if (!audio) return;
       if (audio.mimeType !== 'audio/pcm;rate=16000') wrong('bad sound format');
-      const n = Buffer.from(audio.data, 'base64').length; state.audioBytes += n;
+      const pcm = Buffer.from(audio.data, 'base64'); const n = pcm.length; state.audioBytes += n;
+      if (pcm.some((x) => x)) state.lastLoud = Date.now();
       if (busy) return;
       bytes += n;
       if (bytes < heard) return; // "hears" an answer after enough sound

@@ -13,10 +13,11 @@ import { Avatar, ErrorState, Icon, Loading } from './ui.jsx';
 const ADMIN = [
   [null, [['/admin/dashboard', 'grid-1x2', 'Dashboard'], ['/admin/submissions', 'camera-video', 'Submissions'], ['/admin/evaluations', 'clipboard-check', 'Evaluations']]],
   ['Training', [['/admin/programs', 'mortarboard', 'Programs'], ['/admin/phases', 'layers', 'Phases'], ['/admin/days', 'calendar3', 'Days'], ['/admin/tasks', 'list-task', 'Tasks'], ['/admin/questions', 'question-circle', 'Questions'], ['/admin/assignments', 'person-check', 'Assignments']]],
-  ['Manage', [['/admin/users', 'people', 'Users'], ['/admin/reports', 'file-earmark-bar-graph', 'Reports'], ['/admin/weekly-reports', 'calendar-week', 'Weekly reports'], ['/admin/certificates', 'award', 'Certificates'], ['/admin/activity-logs', 'clock-history', 'Activity logs'], ['/admin/email', 'envelope', 'Email'], ['/admin/settings', 'gear', 'Settings']]],
+  ['Manage', [['/admin/users', 'people', 'Users'], ['/admin/reports', 'file-earmark-bar-graph', 'Reports'], ['/admin/weekly-reports', 'calendar-week', 'Weekly reports'], ['/admin/certificates', 'award', 'Certificates'], ['/admin/activity-logs', 'clock-history', 'Activity logs'], ['/admin/email', 'envelope', 'Email'], ['/admin/ai', 'stars', 'AI management'], ['/admin/settings', 'gear', 'Settings']]],
 ];
 const STUDENT = [
   [null, [['/dashboard', 'grid-1x2', 'Dashboard'], ['/my-tasks', 'list-task', 'My tasks'], ['/my-programs', 'mortarboard', 'My programs']]],
+  ['AI practice', [['/student/ai', 'stars', 'AI overview'], ['/student/ai-speaking-coach', 'mic', 'Speaking coach'], ['/student/ai/history', 'clock-history', 'AI history']]],
   ['My work', [['/my-submissions', 'camera-video', 'Submissions'], ['/my-results', 'award', 'Results'], ['/my-progress', 'graph-up', 'Progress'], ['/my-reports', 'calendar-week', 'Weekly reports'], ['/final-assessment', 'patch-check', 'Final assessment']]],
 ];
 // The bar at the bottom of phones: the pages used most. The icon is filled on the open page.
@@ -66,7 +67,7 @@ export default function Layout({ admin }) {
     <nav className="side-nav" aria-label="Main">
       {(admin ? ADMIN : STUDENT).map(([heading, links]) => (
         <div key={heading ?? 'main'}>{heading && <div className="nav-heading">{heading}</div>}
-          {links.map(([to, icon, label]) => <NavLink key={to} to={to} className="nav-item-link"><Icon name={icon} />{label}</NavLink>)}</div>
+          {links.map(([to, icon, label]) => <NavLink key={to} to={to} end={to === '/student/ai'} className="nav-item-link"><Icon name={icon} />{label}</NavLink>)}</div>
       ))}
     </nav>
   );

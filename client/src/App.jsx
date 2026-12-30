@@ -28,6 +28,9 @@ const Email = page(() => import('./pages/admin/Email.jsx'));
 const Reports = page(() => import('./pages/admin/Reports.jsx'));
 const Schedule = page(() => import('./pages/admin/Schedule.jsx'));
 const Settings = page(() => import('./pages/admin/Settings.jsx'));
+const [AiHome, AiHistory, AiFeedback] = ['AiHome', 'AiHistory', 'AiFeedback'].map((n) => page(() => import('./pages/student/Ai.jsx'), n));
+const [Coach, CoachReport] = ['Coach', 'CoachReport'].map((n) => page(() => import('./pages/student/Coach.jsx'), n));
+const [AiAdmin, AiAdminFeedback, AiAdminSession] = ['AiAdmin', 'AiAdminFeedback', 'AiAdminSession'].map((n) => page(() => import('./pages/admin/Ai.jsx'), n));
 const Notifications = page(() => import('./pages/Notifications.jsx'));
 const Profile = page(() => import('./pages/Profile.jsx'));
 const Dashboard = page(() => import('./pages/student/Dashboard.jsx'));
@@ -69,6 +72,7 @@ export default function App() {
           <Route path="submissions" element={<Submissions />} /><Route path="submissions/:id/review" element={<Review />} />
           <Route path="evaluations" element={<Evaluations />} /><Route path="reports" element={<Reports />} /><Route path="weekly-reports" element={<WeeklyReports admin />} /><Route path="weekly-reports/:id" element={<WeeklyReport admin />} /><Route path="certificates" element={<Certificates />} />
           <Route path="notifications" element={<Notifications />} /><Route path="settings" element={<Settings />} /><Route path="email" element={<Email />} />
+          <Route path="ai" element={<AiAdmin />} /><Route path="ai/feedback/:id" element={<AiAdminFeedback />} /><Route path="ai/sessions/:id" element={<AiAdminSession />} />
           <Route path="activity-logs" element={<ActivityLogs />} /><Route path="profile" element={<Profile />} />
           <Route path="*" element={<NotFound />} />
         </Route>
@@ -80,6 +84,8 @@ export default function App() {
           <Route path="/my-submissions" element={<MySubmissions />} /><Route path="/my-submissions/:id" element={<MySubmission />} />
           <Route path="/my-results" element={<MyResults />} /><Route path="/my-progress" element={<Progress />} />
           <Route path="/my-reports" element={<WeeklyReports />} /><Route path="/my-reports/:id" element={<WeeklyReport />} /><Route path="/final-assessment" element={<FinalAssessment />} />
+          <Route path="/student/ai" element={<AiHome />} /><Route path="/student/ai/history" element={<AiHistory />} /><Route path="/student/ai/feedback/:id" element={<AiFeedback />} />
+          <Route path="/student/ai-speaking-coach" element={<Coach />} /><Route path="/student/ai-speaking-coach/:id" element={<CoachReport />} />
           <Route path="/notifications" element={<Notifications />} /><Route path="/profile" element={<Profile />} />
           <Route path="*" element={<NotFound />} />
         </Route>

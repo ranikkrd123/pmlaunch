@@ -78,6 +78,7 @@ const STATUS = {
   inactive: ['Inactive', 'slash-circle', 'neutral'], paused: ['Paused', 'pause-circle', 'warn'], final: ['Final', 'check-circle', 'good'],
   PENDING: ['Waiting', 'hourglass-split', 'neutral'], SENDING: ['Sending', 'send', 'info'], SENT: ['Accepted', 'check-circle', 'good'], RETRY_SCHEDULED: ['Retry planned', 'arrow-repeat', 'warn'], FAILED: ['Failed', 'x-circle', 'bad'], CANCELLED: ['Not sent', 'slash-circle', 'neutral'],
   not_configured: ['Not configured', 'exclamation-circle', 'warn'], not_checked: ['Not checked', 'question-circle', 'neutral'], working: ['Working', 'check-circle', 'good'], not_working: ['Not working', 'x-circle', 'bad'],
+  queued: ['Waiting', 'hourglass-split', 'neutral'], processing: ['In progress', 'circle-half', 'info'], failed: ['Not possible', 'x-circle', 'bad'], ended: ['Finished', 'check-circle', 'good'], connecting: ['Starting', 'circle-half', 'info'],
   job_ok: ['Finished', 'check-circle', 'good'], job_failed: ['Failed', 'x-circle', 'bad'], job_running: ['Running', 'circle-half', 'info'],
 };
 export const statusLabel = (s) => STATUS[s]?.[0] ?? s;
@@ -175,10 +176,11 @@ export function useAction() {
 }
 
 /** Plays a private video through a temporary link, and renews the link when it expires. */
-export function VideoPlayer({ file }) {
+export function VideoPlayer({ file, videoRef }) {
   const [src, setSrc] = useState(null);
   const [error, setError] = useState(null);
-  const ref = useRef(null);
+  const ownRef = useRef(null);
+  const ref = videoRef ?? ownRef;
   const resume = useRef(0);
   const renewed = useRef(0);
   const load = useCallback(async () => {

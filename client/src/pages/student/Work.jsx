@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { SUBMISSION_STATUS, Select } from '../../components/filters.jsx';
 import { TrainingCalendar } from '../../components/TrainingCalendar.jsx';
 import { LearningPath } from '../../components/play.jsx';
+import { AiFeedbackLink } from '../../components/ai.jsx';
 import { DayMap, ProgramProgress } from '../../components/program.jsx';
 import { Async, Card, DataTable, Empty, PageHeader, Pager, Progress, Status, statusLabel } from '../../components/ui.jsx';
 import { Answers, EvaluationResult, PreviousEvaluations, SubmissionFiles } from '../../components/work.jsx';
@@ -78,6 +79,7 @@ export function MySubmission() {
         <div className="review-grid">
           <div className="stack">{s.files.length > 0 && <Card><SubmissionFiles files={s.files} /></Card>}{s.answers.length > 0 && <Card title="Your answers"><Answers answers={s.answers} /></Card>}{s.studentNotes && <Card title="Your note"><div className="pre">{s.studentNotes}</div></Card>}</div>
           <div className="stack">
+            <AiFeedbackLink id={s.id} files={s.files} />
             <Card title="Result">{s.evaluation ? <><EvaluationResult evaluation={s.evaluation} /><PreviousEvaluations list={s.previousEvaluations} /></> : <Empty icon="hourglass-split" title="Waiting for evaluation">You get a notification when it is ready.</Empty>}</Card>
             {s.history.length > 1 && <Card title="All attempts" flush>{s.history.map((h) => <Link key={h.id} className="list-row" to={`/my-submissions/${h.id}`}><span className="flex-grow-1">Attempt {h.submissionNumber}{h.id === s.id && ' (open now)'}</span>{h.totalMarks != null && <span>{h.totalMarks} / {h.maxMarks}</span>}<Status value={h.status} /></Link>)}</Card>}
           </div>

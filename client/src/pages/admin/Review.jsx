@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Async, Card, Confirm, Empty, ErrorState, Field, FormError, Loading, PageHeader, Status, useToast } from '../../components/ui.jsx';
 import { Answers, EvaluationResult, PreviousEvaluations, SubmissionFiles } from '../../components/work.jsx';
+import { AiFeedbackLink } from '../../components/ai.jsx';
 import { api, errorInfo } from '../../lib/api.js';
 import { FEEDBACK_LABELS, dateTime, dayText, durationRange, fromLocalInput } from '../../lib/format.js';
 import { useFetch, useForm } from '../../lib/hooks.js';
@@ -45,6 +46,7 @@ function ReviewPage({ s, onChange }) {
           <ReviewLog key={`${s.status}${s.evaluation?.version}`} id={s.id} />
         </div>
         <div className="stack">
+          <AiFeedbackLink admin id={s.id} files={s.files} />
           {open && <EvaluationForm s={s} onDone={done} />}
           {!open && amending && <EvaluationForm s={s} amend onDone={done} onCancel={() => setAmending(false)} />}
           {!open && !amending && s.evaluation && <Card title="Evaluation" action={<button type="button" className="btn btn-link btn-sm" onClick={() => setAmending(true)}>Change marks</button>}><EvaluationResult evaluation={s.evaluation} /><PreviousEvaluations list={s.previousEvaluations} /></Card>}
