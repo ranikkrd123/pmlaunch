@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
-import { Advice, AiNote, Feedback, LEVEL_NAMES, Mistakes } from '../../components/ai.jsx';
+import { Advice, AgeNeeded, AiNote, Feedback, LEVEL_NAMES, Mistakes } from '../../components/ai.jsx';
 import { ChartCard } from '../../components/charts.jsx';
 import { Async, Card, DataTable, Empty, GoalCard, Icon, PageHeader, Pager, Progress, Stat, Status } from '../../components/ui.jsx';
 import { dateTime, dayText, duration, shortDate } from '../../lib/format.js';
@@ -20,7 +20,7 @@ export function AiHome() {
   const q = useFetch('/student/ai/overview');
   return (
     <><PageHeader title="AI practice" sub="Feedback on your videos and a coach to talk with"><Link className="btn btn-outline-secondary" to="/student/ai/history">History</Link></PageHeader>
-      <Async q={q}>{(d) => (
+      <Async q={q}>{(d) => (d.needsAge ? <AgeNeeded /> : !d.limits ? <Card><Empty icon="stars" title="AI practice is switched off">Your trainer can switch it on.</Empty></Card> : (
         <div className="stack">
           {d.can.coach ? <GoalCard icon="mic" title="Practise speaking now" action={<Link className="btn btn-primary" to="/student/ai-speaking-coach">Talk to the coach<Icon name="arrow-right" className="ms-2" /></Link>}><p>A real conversation in English, about the topics of your training. At most {d.limits.maxSessionMinutes} minutes.</p></GoalCard>
             : <Card><Empty icon="mic-mute" title="The speaking coach is switched off">Your trainer can switch it on.</Empty></Card>}
@@ -37,7 +37,7 @@ export function AiHome() {
           <Card title="Grammar mistakes to watch" icon="spellcheck" action={<small className="text-secondary">Last 30 days</small>}><Mistakes items={d.grammar} empty="No grammar mistakes noted yet" /></Card>
           <AiNote />
         </div>
-      )}</Async></>
+      ))}</Async></>
   );
 }
 export function AiHistory() {

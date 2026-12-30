@@ -78,7 +78,7 @@ const STATUS = {
   inactive: ['Inactive', 'slash-circle', 'neutral'], paused: ['Paused', 'pause-circle', 'warn'], final: ['Final', 'check-circle', 'good'],
   PENDING: ['Waiting', 'hourglass-split', 'neutral'], SENDING: ['Sending', 'send', 'info'], SENT: ['Accepted', 'check-circle', 'good'], RETRY_SCHEDULED: ['Retry planned', 'arrow-repeat', 'warn'], FAILED: ['Failed', 'x-circle', 'bad'], CANCELLED: ['Not sent', 'slash-circle', 'neutral'],
   not_configured: ['Not configured', 'exclamation-circle', 'warn'], not_checked: ['Not checked', 'question-circle', 'neutral'], working: ['Working', 'check-circle', 'good'], not_working: ['Not working', 'x-circle', 'bad'],
-  queued: ['Waiting', 'hourglass-split', 'neutral'], processing: ['In progress', 'circle-half', 'info'], failed: ['Not possible', 'x-circle', 'bad'], ended: ['Finished', 'check-circle', 'good'], connecting: ['Starting', 'circle-half', 'info'],
+  age_checked: ['18 or older', 'check-circle', 'good'], age_unknown: ['Age not checked', 'question-circle', 'warn'], expired: ['Deleted after 90 days', 'clock-history', 'neutral'], queued: ['Waiting', 'hourglass-split', 'neutral'], processing: ['In progress', 'circle-half', 'info'], failed: ['Not possible', 'x-circle', 'bad'], ended: ['Finished', 'check-circle', 'good'], connecting: ['Starting', 'circle-half', 'info'],
   job_ok: ['Finished', 'check-circle', 'good'], job_failed: ['Failed', 'x-circle', 'bad'], job_running: ['Running', 'circle-half', 'info'],
 };
 export const statusLabel = (s) => STATUS[s]?.[0] ?? s;

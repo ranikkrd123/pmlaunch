@@ -1,5 +1,5 @@
 import { Op } from 'sequelize';
-import { AssignmentUser, Enrollment, Program, User, sequelize } from '../models/index.js';
+import { AiEligibility, AssignmentUser, Enrollment, Program, User, sequelize } from '../models/index.js';
 import { zone } from '../utils/dates.js';
 import { badRequest, conflict, notFound } from '../utils/errors.js';
 import { audit } from './audit.js';
@@ -90,6 +90,7 @@ export const deleteUser = (id, ctx) => sequelize.transaction(async (transaction)
   }
   await AssignmentUser.destroy({ where: { userId: id }, transaction });
   await Enrollment.destroy({ where: { userId: id }, transaction });
+  await AiEligibility.destroy({ where: { userId: id }, transaction }); // no reason to keep the date of birth
   await revokeSessions(id, { transaction });
   await audit(ctx, 'user.deleted', 'user', id, { email: user.email }, transaction);
   await user.update({ email: `deleted-${id}-${user.email}`.slice(0, 190) }, { transaction }); // frees the address for reuse

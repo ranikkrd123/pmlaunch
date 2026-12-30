@@ -12,6 +12,7 @@ export const AI_ERRORS = {
   TOO_LONG: 'The answer of the AI service was too long to be complete.',
   BAD_MEDIA: 'The AI service could not read this video.',
   FILE_MISSING: 'The video file could not be read.',
+  NOT_ELIGIBLE: 'The age of this student is not verified, so AI cannot be used.',
   INTERNAL: 'The analysis could not be finished.',
 };
 const RETRY = new Set(['QUOTA', 'TIMEOUT', 'UNAVAILABLE', 'MALFORMED', 'INTERNAL']);

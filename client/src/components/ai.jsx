@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api.js';
-import { dateTime, duration } from '../lib/format.js';
+import { date, dateTime, duration } from '../lib/format.js';
 import { useFetch } from '../lib/hooks.js';
 import { Card, Empty, Icon, Status, VideoPlayer, useAction } from './ui.jsx';
 
@@ -20,6 +20,11 @@ export function AiVideoNotice({ type }) {
   const q = useFetch(type === 'written' || type === 'document' ? null : '/student/ai/overview');
   return q.data?.can.video ? <p className="ai-note mt-3 mb-0"><Icon name="stars" /><span>For AI feedback, a video is also sent to Google Gemini. Your name is not sent, and the copy at Google is removed after the analysis.</span></p> : null;
 }
+
+/** For students whose age nobody has checked yet. The server decides this, not the page. */
+export const AgeNeeded = () => <Card><Empty icon="person-badge" title="Your age has to be checked first">AI practice is only for students aged 18 or older. Show your trainer an official document with your date of birth. The rest of your training works without it.</Empty></Card>;
+const Until = ({ at }) => (at ? <p className="text-secondary small mb-0"><Icon name="clock-history" /> The transcript and this feedback are deleted on {date(at)}. Your video and your marks stay.</p> : null);
+const Gone = ({ children }) => <Empty icon="clock-history" title="Deleted after 90 days">{children}</Empty>;
 
 /** Without comments when every area has its own card below. */
 export const Areas = ({ areas, short }) => (
@@ -94,7 +99,7 @@ export function Feedback({ data: d, reload, base, side }) {
 
   if (a?.status !== 'completed') return (
     <div className="review-grid"><div className="stack">{player}</div><div className="stack">
-      <Card>{waiting ? <div className="state" role="status"><span className="dots" aria-hidden="true"><i /><i /><i /></span><p className="fw-semibold mb-1">{a.willRetry ? 'This takes longer than usual' : 'Your video is being analysed'}</p><p className="text-secondary mb-0">{a.willRetry ? `${a.error} The next try is planned for ${dateTime(a.nextAttemptAt)}. You do not have to do anything.` : 'This takes a few minutes. You can leave this page; a notification tells you when it is ready.'}</p></div> : (
+      <Card>{waiting ? <div className="state" role="status"><span className="dots" aria-hidden="true"><i /><i /><i /></span><p className="fw-semibold mb-1">{a.willRetry ? 'This takes longer than usual' : 'Your video is being analysed'}</p><p className="text-secondary mb-0">{a.willRetry ? `${a.error} The next try is planned for ${dateTime(a.nextAttemptAt)}. You do not have to do anything.` : 'This takes a few minutes. You can leave this page; a notification tells you when it is ready.'}</p></div> : a?.status === 'expired' ? <Gone>AI feedback is kept for 90 days. The video, the marks and the feedback of the trainer are still there.</Gone> : (
         <Empty icon={a ? 'exclamation-triangle' : 'stars'} title={a ? 'The feedback could not be made' : 'No AI feedback for this version'}><p>{d.blocked?.message ?? a?.error ?? 'You can ask for it now.'}</p>{!d.blocked && <button type="button" className="btn btn-primary" disabled={busy} onClick={start}>{a ? 'Try again' : 'Get AI feedback'}</button>}</Empty>)}</Card>
       {side}{versions}</div></div>
   );
@@ -124,6 +129,7 @@ export function Feedback({ data: d, reload, base, side }) {
           <Section area={area('pronunciation')} title="Pronunciation" icon="megaphone">{of('pronunciation').length > 0 && <Mistakes items={of('pronunciation')} onSeek={seek} />}<small className="text-secondary">An accent is not a mistake.</small></Section>
           <Card title="What went well" icon="hand-thumbs-up">{a.strengths.length ? <Points items={a.strengths} /> : <Empty icon="mic" title="There was not enough speech to judge" />}</Card>
           <Card title="What to practise" icon="bullseye"><Advice items={a.weakAreas} /></Card>
+          <Until at={a.expiresAt} />
         </div>
       </div>
     </>
@@ -140,6 +146,7 @@ function SegmentVideo({ file, label, store, onTime }) {
 export function SessionReport({ s, admin }) {
   const r = s.report;
   const waiting = WORKING.includes(s.reportStatus);
+  const gone = s.reportStatus === 'expired';
   return (
     <>
       <div className="stats mb-3">{[['Length', duration(s.durationSeconds)], [admin ? 'Answers' : 'Your answers', s.responses], ['Level', LEVEL_NAMES[s.level]], ['Training day', s.dayNumber]].map(([label, value]) => <div key={label} className="stat"><div className="stat-label">{label}</div><div className="stat-value">{value}</div></div>)}</div>
@@ -147,7 +154,7 @@ export function SessionReport({ s, admin }) {
       <div className="review-grid">
         <div className="stack">
           {!r && <Card>{waiting ? <div className="state" role="status"><span className="dots" aria-hidden="true"><i /><i /><i /></span><p className="fw-semibold mb-1">The report is being written</p><p className="text-secondary mb-0">{s.willRetry ? `${s.error} It is tried again by itself.` : 'This usually takes less than a minute.'}</p></div>
-            : <Empty icon="chat-dots" title={s.reportStatus === 'none' ? 'No report for this conversation' : 'The report could not be written'}>{s.reportStatus === 'none' ? 'Nothing was said by the student, so there is nothing to report.' : s.error}</Empty>}</Card>}
+            : gone ? <Gone>Transcripts and reports of conversations are kept for 90 days.</Gone> : <Empty icon="chat-dots" title={s.reportStatus === 'none' ? 'No report for this conversation' : 'The report could not be written'}>{s.reportStatus === 'none' ? 'Nothing was said by the student, so there is nothing to report.' : s.error}</Empty>}</Card>}
           {r && <><Card title="Summary" icon="stars"><p className="pre">{r.summary}</p><Areas areas={r.areas} /></Card>
             <Card title="Corrected sentences" icon="spellcheck"><Mistakes items={r.mistakes} empty="No mistakes were found" /></Card>
             <Card title="What went well" icon="hand-thumbs-up">{r.strengths.length ? <Points items={r.strengths} /> : <Empty title="Not enough was said to judge" />}</Card>
@@ -155,7 +162,7 @@ export function SessionReport({ s, admin }) {
         </div>
         <div className="stack">
           {r && (r.nextTopicTitle || r.recommendedLevel) && <Card title="Next step" icon="signpost-split">{r.nextTopicTitle && <p><b>Topic:</b> {r.nextTopicTitle}</p>}{r.recommendedLevel && <p className="mb-0"><b>Level:</b> {LEVEL_NAMES[r.recommendedLevel]}. {r.levelReason}</p>}{!admin && <Link className="btn btn-primary w-100 mt-3" to={`/student/ai-speaking-coach${r.nextTopicKey ? `?topic=${r.nextTopicKey}` : ''}`}>Practise again</Link>}</Card>}
-          <Card title="Transcript" icon="card-text">{s.messages.length ? <Bubbles messages={s.messages} me={admin ? 'Student' : 'You'} /> : <Empty title="Nothing was said" />}</Card>
+          <Card title="Transcript" icon="card-text">{s.messages.length ? <Bubbles messages={s.messages} me={admin ? 'Student' : 'You'} /> : <Empty title={gone ? 'Deleted after 90 days' : 'Nothing was said'} />}{s.expiresAt && <p className="text-secondary small mt-3 mb-0"><Icon name="clock-history" /> Transcript and report are deleted on {date(s.expiresAt)}.</p>}</Card>
         </div>
       </div>
     </>

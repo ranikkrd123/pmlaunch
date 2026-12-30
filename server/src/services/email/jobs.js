@@ -5,6 +5,7 @@ import { env } from '../../config/env.js';
 import { AssignmentUser, Day, EmailMessage, Enrollment, JobRun, Program, Resource, Submission, SubmissionFile, Task, User } from '../../models/index.js';
 import { dayNo, localDate, zone } from '../../utils/dates.js';
 import { progressOf } from '../programs.js';
+import { purgeExpired } from '../ai/retention.js';
 import { processPush } from '../push.js';
 import { tick, withoutPaused } from '../schedule.js';
 import { announceWeeklyReports, ensureWeeklyReport } from '../weeklyReports.js';
@@ -136,13 +137,14 @@ export async function reportBackup(result, reason) {
   return queueAdmins(result === 'failed' ? 'admin_backup_failed' : 'admin_backup_verification_failed', { reason: (reason || 'No reason was given.').slice(0, 300), happenedAt }, { key: happenedAt.toISOString(), related: ['backup', result] });
 }
 async function health() {
+  const expired = await purgeExpired(); // first: a mail problem must not stop it
   const smtp = await checkSmtp();
   const storage = await checkStorage();
   const oldest = await EmailMessage.min('createdAt', { where: { deliveryStatus: ['PENDING', 'RETRY_SCHEDULED'], nextAttemptAt: { [Op.lt]: new Date(Date.now() - HOUR) } } });
   const backup = await getState('backup');
   await JobRun.destroy({ where: { startedAt: { [Op.lt]: new Date(Date.now() - 60 * 24 * HOUR) } } });
   if (!smtp.ok) throw Object.assign(new Error(smtp.message), { safe: true });
-  return { smtp: 'ok', storage, queue: oldest ? 'messages are waiting longer than one hour' : 'ok', lastBackupReport: backup?.happenedAt ?? null };
+  return { smtp: 'ok', expiredAi: expired, storage, queue: oldest ? 'messages are waiting longer than one hour' : 'ok', lastBackupReport: backup?.happenedAt ?? null };
 }
 
 // ---- running ----
@@ -153,6 +155,7 @@ export const JOBS = {
   'daily-tasks': { label: 'Announce new tasks', run: async () => { await tick(); return andSend(await queueDailyTasks()); } },
   'deadline-reminders': { label: 'Deadline reminders', run: async () => { await tick(); return andSend(await queueReminders()); } },
   'weekly-reports': { label: 'Weekly reports', run: async () => andSend(await queueWeeklyReports()) },
+  'ai-retention': { label: 'Delete AI transcripts and reports after 90 days', run: () => purgeExpired() },
   health: { label: 'Daily health check', run: health },
 };
 

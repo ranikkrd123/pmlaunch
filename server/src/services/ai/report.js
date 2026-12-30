@@ -1,6 +1,7 @@
 import { Op } from 'sequelize';
 import { AiMessage, AiMistake, AiRecommendation, AiSession, sequelize } from '../../models/index.js';
 import { TOPICS, openTopics } from './curriculum.js';
+import { isEligible } from './eligibility.js';
 import { AiError } from './errors.js';
 import { generateJson } from './gemini.js';
 import { SESSION_SYSTEM, sessionTask } from './prompts.js';
@@ -15,6 +16,7 @@ export const wordsOf = (text) => text.split(/\s+/).filter((w) => /\p{L}|\p{N}/u.
 
 /** Turns the transcript of a finished conversation into a report. */
 export async function writeReport(row) {
+  if (!(await isEligible(row.userId))) throw new AiError('NOT_ELIGIBLE');
   const startedAt = Date.now();
   const messages = await AiMessage.findAll({ where: { sessionId: row.id }, order: ['seq'] });
   const topics = (await openTopics(row.userId)).topics.filter((t) => t.days.length);

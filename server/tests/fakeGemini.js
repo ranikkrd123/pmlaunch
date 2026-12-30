@@ -78,7 +78,7 @@ export async function startFake({ port = 0, heard = 32_000, speech = 0.2 } = {})
       return send(200, { file: { name: session[1], uri: `https://files.example/${session[1]}`, state: 'PROCESSING', mimeType: f.mimeType } });
     }
     const file = /^\/v1beta\/(files\/.+)$/.exec(url.pathname);
-    if (file && req.method === 'DELETE') { state.deleted.push(file[1]); return send(200, {}); }
+    if (file && req.method === 'DELETE') { if (state.keepFiles) return send(503, {}); state.deleted.push(file[1]); return send(200, {}); }
     if (file) { const f = state.files.get(file[1]); const s = state.fileStates[Math.min(f.polls, state.fileStates.length - 1)]; f.polls += 1; return send(200, { name: file[1], state: s }); }
     if (url.pathname.endsWith(':generateContent')) {
       const b = JSON.parse(body); state.generated.push(b);
@@ -90,7 +90,7 @@ export async function startFake({ port = 0, heard = 32_000, speech = 0.2 } = {})
       const text = state.raw ?? JSON.stringify(typeof answer === 'function' ? answer(b) : answer);
       return send(200, { candidates: [{ finishReason: state.finish ?? 'STOP', content: { parts: [{ text: 'thinking', thought: true }, { text }] } }], usageMetadata: { promptTokenCount: 1200, candidatesTokenCount: 300, thoughtsTokenCount: 50, totalTokenCount: 1550 } });
     }
-    if (/^\/v1beta\/models\/[\w.-]+$/.test(url.pathname)) return send(200, { name: url.pathname.slice(8) });
+    if (/^\/v1beta\/models\/[\w.-]+$/.test(url.pathname)) return send(200, { name: url.pathname.slice(8), supportedGenerationMethods: state.methods ?? (url.pathname.includes('live') ? ['bidiGenerateContent'] : ['generateContent', 'countTokens']) });
     return send(404, { error: { message: 'not found' } });
   });
 

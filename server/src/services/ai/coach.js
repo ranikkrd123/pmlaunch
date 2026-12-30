@@ -6,11 +6,13 @@ import { env } from '../../config/env.js';
 import { HttpError, conflict, invalid } from '../../utils/errors.js';
 import { getSettings } from '../settings.js';
 import { openTopics } from './curriculum.js';
+import { requireAdult } from './eligibility.js';
 import { AiError, toAiError } from './errors.js';
 import { usageOf } from './gemini.js';
 import { openLive } from './live.js';
 import { COACH_CONTINUE, COACH_START, coachSystem } from './prompts.js';
 import { kickAi } from './queue.js';
+import { expiryFrom } from './retention.js';
 import { wordsOf } from './report.js';
 import { recordUsage, today } from './usage.js';
 
@@ -24,6 +26,7 @@ export const liveCount = () => live.size;
 async function prepare(userId, { topicKey, taskId, level }) {
   const { ai } = await getSettings();
   if (!env.aiReady || !ai.coachEnabled) throw conflict('The speaking coach is switched off at the moment.', { code: 'AI_NOT_POSSIBLE' });
+  await requireAdult(userId);
   if (!ai.levels.includes(level)) throw invalid('This level is not available', { level: 'Choose another level' });
   const { program, currentDay, topics } = await openTopics(userId);
   const topic = topics.find((t) => t.key === topicKey);
@@ -44,7 +47,7 @@ export async function startSession(userId, input) {
     if (used.some((s) => s.status === 'connecting')) throw conflict('A conversation is already starting. Wait a moment.', { code: 'AI_BUSY' });
     if (used.filter((s) => s.status !== 'failed').length >= plan.ai.sessionsPerStudentPerDay) throw conflict('You have used all conversations for today. Come back tomorrow.', { code: 'AI_LIMIT' });
     await AiPreference.upsert({ userId, level: plan.level }, { transaction });
-    return AiSession.create({ userId, programId: plan.program.id, taskId: plan.taskId ?? null, dayNumber: plan.taskId ? plan.days[0].dayNumber : plan.currentDay, topicKey: plan.topic.key, level: plan.level, model: env.GEMINI_LIVE_MODEL }, { transaction });
+    return AiSession.create({ userId, programId: plan.program.id, taskId: plan.taskId ?? null, dayNumber: plan.taskId ? plan.days[0].dayNumber : plan.currentDay, topicKey: plan.topic.key, level: plan.level, model: env.GEMINI_LIVE_MODEL, expiresAt: expiryFrom() }, { transaction });
   });
   const session = createSession(row, plan);
   live.set(row.id, session);
@@ -138,7 +141,7 @@ function createSession(row, plan) {
       await saving.catch(() => {});
       const c = counts();
       await AiSession.update({
-        status: startedAt ? 'ended' : 'failed', endReason: reason, endedAt: new Date(), lastSeenAt: new Date(), durationSeconds: duration, ...c, errorCode: error?.code ?? null,
+        status: startedAt ? 'ended' : 'failed', endReason: reason, endedAt: new Date(), expiresAt: expiryFrom(), lastSeenAt: new Date(), durationSeconds: duration, ...c, errorCode: error?.code ?? null,
         reportStatus: startedAt && c.studentMessages ? 'queued' : 'none',
       }, { where: { id: row.id } });
       await recordUsage({ userId: row.userId, module: 'coach', sessionId: row.id, model: env.GEMINI_LIVE_MODEL, mediaSeconds: duration, startedAt: openedAt, error, usage: { inputTokens: tokens.input, outputTokens: tokens.output, totalTokens: tokens.total } });
@@ -182,4 +185,6 @@ export function runningSession(id, userId) {
 }
 /** The conversation a student left open, for example after a reload. */
 export const currentSession = (userId) => [...live.values()].find((s) => s.userId === userId)?.state() ?? null;
+/** The permission of a student was taken away. */
+export const endFor = (userId, reason) => Promise.all([...live.values()].filter((s) => s.userId === userId).map((s) => s.finish(reason)));
 export const stopCoach = () => Promise.all([...live.values()].map((s) => s.finish('server_restart')));

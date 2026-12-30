@@ -1,10 +1,15 @@
 // Gemini AI: video feedback and speaking coach against a stand-in for Google (tests/fakeGemini.js). Real database, API and files.
 // What these tests cannot show: how good Gemini's answers are, and a real voice conversation.
 import http from 'node:http';
-import { ActivityLog, AiAnalysis, AiMessage, AiMistake, AiSegment, AiSession, AiUsage, Evaluation, Notification, Submission } from '../src/models/index.js';
+import { DateTime } from 'luxon';
+import { ActivityLog, AiAnalysis, AiEligibility, AiMessage, AiMistake, AiRecommendation, AiSegment, AiSession, AiUsage, Evaluation, Notification, Submission, SubmissionFile, sequelize } from '../src/models/index.js';
 import { env } from '../src/config/env.js';
 import { liveCount, stopCoach } from '../src/services/ai/coach.js';
+import { isAdult } from '../src/services/ai/eligibility.js';
 import { processAi } from '../src/services/ai/queue.js';
+import { purgeExpired } from '../src/services/ai/retention.js';
+import { runJob } from '../src/services/email/jobs.js';
+import { storageFor } from '../src/storage/index.js';
 import { KEY, sessionAnswer, startFake, videoAnswer } from './fakeGemini.js';
 import { app, createAdmin, createDay, createStudent, fixture, login, ok, scoresOf, taskInput, today, upload } from './helpers.js';
 
@@ -18,7 +23,7 @@ beforeAll(async () => {
 });
 afterAll(async () => { await stopCoach(); await new Promise((next) => { server.closeAllConnections(); server.close(next); }); await fake.stop(); });
 beforeEach(async () => {
-  Object.assign(fake.state, { video: videoAnswer(), report: sessionAnswer(), fail: null, raw: null, finish: null, fileStates: ['PROCESSING', 'ACTIVE'], liveRefuse: 0, turn: 0 });
+  Object.assign(fake.state, { video: videoAnswer(), report: sessionAnswer(), fail: null, raw: null, finish: null, fileStates: ['PROCESSING', 'ACTIVE'], liveRefuse: 0, keepFiles: false, methods: null, turn: 0 });
   errors = vi.spyOn(console, 'error').mockImplementation(() => {});
   ok(await on());
 });
@@ -30,8 +35,11 @@ afterEach(async () => {
   expect(fake.state.protocolErrors).toEqual([]);
 });
 
+const DAY = 86400_000;
+const born = (years, days = 0) => DateTime.now().setZone('Asia/Kolkata').minus({ years }).plus({ days }).toISODate();
+const check = (student, dateOfBirth = born(25), extra) => admin.put(`/admin/ai/eligibility/${student.user.id}`, { dateOfBirth, method: 'id_in_person', documentChecked: true, ...extra });
 /** A student with days 1 and 7 open and day 25 still locked. */
-async function learner(extra) {
+async function learner(extra, adult = true) {
   const { programId, phaseId, dayId } = await createDay(admin);
   const make = async (id, title, more) => ok(await admin.post('/admin/tasks', taskInput(id, { title, description: 'Tell us who you are', learningObjectives: `Goals of ${title}`, expectedSubmission: 'One video of a minute', ...more })), 201);
   const task = await make(dayId, 'Self Introduction', extra);
@@ -41,6 +49,7 @@ async function learner(extra) {
   }
   const start = new Date(Date.now() - 6 * 86400_000).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
   const student = await createStudent(admin, [{ programId, startDate: start }]);
+  if (adult) ok(await check(student));
   const row = ok(await student.get('/student/tasks?pageSize=50')).items.find((x) => x.task.title === 'Self Introduction');
   return { programId, task, student, assignmentId: row.id };
 }
@@ -180,6 +189,9 @@ describe('video feedback', () => {
   test('15: nobody else can read or start an analysis', async () => {
     const s = await learner(); const id = await send(s); await processAi();
     const other = await createStudent(admin);
+    expect((await other.get(`/student/ai/submissions/${id}/analysis`)).status).toBe(404);
+    expect((await other.post(`/student/ai/submissions/${id}/analysis`)).status).toBe(403);
+    ok(await check(other));
     expect((await other.get(`/student/ai/submissions/${id}/analysis`)).status).toBe(404);
     expect((await other.post(`/student/ai/submissions/${id}/analysis`)).status).toBe(404);
     expect(ok(await other.get('/student/ai/analyses')).items).toEqual([]);
@@ -369,6 +381,145 @@ describe('speaking coach', () => {
   });
 });
 
+describe('age check', () => {
+  test('the age is worked out to the day, in Indian time', () => {
+    const at = (iso) => DateTime.fromISO(iso, { zone: 'Asia/Kolkata' });
+    expect(isAdult('2008-12-30', at('2026-12-30T00:00'))).toBe(true);
+    expect(isAdult('2008-12-31', at('2026-12-30T23:59'))).toBe(false);
+    expect(isAdult('2008-02-29', at('2026-02-28T23:59'))).toBe(false); expect(isAdult('2008-02-29', at('2026-03-01T00:00'))).toBe(true);
+    for (const bad of [null, '', 'x', '2030-01-01']) expect(isAdult(bad, at('2026-12-30'))).toBe(false);
+  });
+
+  test('without a check nothing of AI opens and nothing is sent to Google; the training works', async () => {
+    const s = await learner({}, false); const before = [fake.state.requests.length, fake.state.setups.length];
+    const id = await send(s); await processAi();
+    expect((await Submission.findByPk(id)).status).toBe('submitted');
+    expect(await feedback(s.student, id)).toMatchObject({ analysis: null, blocked: { code: 'age' } });
+    expect(ok(await s.student.get('/student/ai/overview'))).toEqual({ needsAge: true, can: { video: false, coach: false } });
+    expect(ok(await s.student.get('/student/ai/coach'))).toMatchObject({ available: false, needsAge: true });
+    for (const [method, url, body] of [['get', 'analyses'], ['get', 'coach/sessions'], ['get', 'coach/sessions/1'], ['get', 'coach/sessions/1/live'], ['post', `submissions/${id}/analysis`], ['put', 'coach/level', { level: 'advanced' }], ['post', 'coach/sessions', { topicKey: 'basics', level: 'beginner' }], ['post', 'coach/sessions/1/end']]) {
+      const res = await s.student[method](`/student/ai/${url}`, body);
+      expect([url, res.status, res.body.error?.code]).toEqual([url, 403, 'AI_AGE_NOT_VERIFIED']);
+    }
+    expect((await s.student.raw('post', '/student/ai/coach/sessions/1/audio', Buffer.alloc(100))).status).toBe(403);
+    expect((await admin.post(`/admin/ai/submissions/${id}/analysis`)).status).toBe(409); // an administrator cannot go around it either
+    expect([fake.state.requests.length, fake.state.setups.length]).toEqual(before);
+    expect(await AiAnalysis.count({ where: { userId: s.student.user.id } })).toBe(0);
+  });
+
+  test('only an administrator with a document opens it; under 18 is refused and not stored', async () => {
+    const s = await learner({}, false); const url = `/admin/ai/eligibility/${s.student.user.id}`;
+    expect((await s.student.put(url, { dateOfBirth: born(30), method: 'id_in_person', documentChecked: true })).status).toBe(403);
+    expect((await admin.put(url, { documentChecked: true })).status).toBe(422); // a tick alone is not enough
+    expect((await check(s.student, born(25), { documentChecked: false })).status).toBe(422);
+    expect((await check(s.student, born(25), { method: 'student_said_so' })).status).toBe(422);
+    expect((await check(s.student, '2099-01-01')).status).toBe(422);
+    const young = await check(s.student, born(18, 1)); // 18 tomorrow
+    expect(young.status).toBe(422); expect(young.body.error.message).toContain('under 18');
+    expect(await AiEligibility.count({ where: { userId: s.student.user.id } })).toBe(0);
+    expect(ok(await check(s.student, born(18)))).toMatchObject({ eligible: true, dateOfBirth: born(18), verifiedBy: 'Test Admin' });
+    expect(ok(await s.student.get('/student/ai/coach')).available).toBe(true);
+    expect((await check(s.student, born(17))).status).toBe(422); // a corrected date closes it again
+    expect(ok(await admin.get(url))).toMatchObject({ eligible: false, dateOfBirth: null });
+    expect((await begin(s)).status).toBe(403);
+    const log = await ActivityLog.findAll({ where: { entityId: String(s.student.user.id), entityType: 'user' } });
+    expect(log.map((l) => l.action)).toEqual(expect.arrayContaining(['ai.age_verified', 'ai.age_refused'])); expect(JSON.stringify(log)).not.toContain(born(18));
+    expect((await admin.put(`/admin/ai/eligibility/${admin.user.id}`, { dateOfBirth: born(30), method: 'id_in_person', documentChecked: true })).status).toBe(404);
+  });
+
+  test('taking access away stops waiting work and a running conversation', async () => {
+    const s = await learner(); const id = await send(s); const { id: talk } = ok(await begin(s), 201);
+    await AiMessage.create({ sessionId: talk, seq: 1, role: 'student', text: 'I work here', atSeconds: 3 });
+    const sent = fake.state.requests.length;
+    expect(ok(await admin.del(`/admin/ai/eligibility/${s.student.user.id}`))).toMatchObject({ eligible: false });
+    expect(liveCount()).toBe(0);
+    expect(await AiSession.findByPk(talk)).toMatchObject({ status: 'ended', endReason: 'not_allowed' });
+    await AiSession.update({ reportStatus: 'queued' }, { where: { id: talk } });
+    await processAi();
+    expect(await AiAnalysis.findOne({ where: { submissionId: id } })).toMatchObject({ status: 'failed', errorCode: 'NOT_ELIGIBLE', attempts: 1 });
+    expect(await AiSession.findByPk(talk)).toMatchObject({ reportStatus: 'failed', errorCode: 'NOT_ELIGIBLE' });
+    expect(fake.state.requests).toHaveLength(sent);
+  });
+});
+
+describe('90 days', () => {
+  /** Every row of every table that is not about AI, so that any change is seen. */
+  async function everythingElse() {
+    const [tables] = await sequelize.query("SELECT table_name AS t FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name NOT LIKE 'ai\\_%' AND table_name <> 'job_runs' ORDER BY t");
+    const all = {};
+    for (const { t } of tables) all[t] = (await sequelize.query(`SELECT * FROM \`${t}\``))[0].map((r) => JSON.stringify(r)).sort();
+    return all;
+  }
+  const content = async (analysisId, sessionId) => Promise.all([AiSegment.count({ where: { analysisId } }), AiMistake.count({ where: { analysisId } }), AiRecommendation.count({ where: { analysisId } }), AiMessage.count({ where: { sessionId } }), AiMistake.count({ where: { sessionId } }), AiRecommendation.count({ where: { sessionId } })]);
+  async function used() {
+    const s = await learner(); const id = await send(s); const { id: talk } = ok(await begin(s), 201);
+    const words = 'I am work in a software company and I like to talk with clients about their projects because every day I learn something new about their business and team';
+    await stopCoach(); await AiMessage.bulkCreate([['coach', 'Hello'], ['student', words]].map(([role, text], i) => ({ sessionId: talk, seq: i + 1, role, text, atSeconds: i })));
+    await AiSession.update({ reportStatus: 'queued', studentMessages: 1, studentWords: 30 }, { where: { id: talk } }); await processAi();
+    return { ...s, submissionId: id, talk, analysis: await AiAnalysis.findOne({ where: { submissionId: id } }) };
+  }
+
+  test('content goes after exactly 90 days; submissions, videos, marks and all other tables stay as they are', async () => {
+    const old = await used(); const recent = await used();
+    const detail = ok(await admin.get(`/admin/submissions/${old.submissionId}`));
+    ok(await admin.put(`/admin/submissions/${old.submissionId}/evaluation`, { scores: scoresOf(detail, 16), feedback: { didWell: 'Good' }, decision: 'approved' }));
+    const conversation = await AiSession.findByPk(old.talk);
+    expect(Math.round((old.analysis.expiresAt - old.analysis.completedAt) / DAY)).toBe(90); expect(Math.round((conversation.expiresAt - conversation.endedAt) / DAY)).toBe(90);
+    expect(await content(old.analysis.id, old.talk)).toEqual([3, 2, 1, 2, 1, 1]);
+    // The second student is one day behind.
+    await AiAnalysis.update({ expiresAt: new Date(+old.analysis.expiresAt + DAY) }, { where: { id: recent.analysis.id } }); await AiSession.update({ expiresAt: new Date(+conversation.expiresAt + DAY) }, { where: { id: recent.talk } });
+    const usage = await AiUsage.count(); const before = await everythingElse();
+    const end = Math.max(+old.analysis.expiresAt, +conversation.expiresAt);
+
+    await purgeExpired(new Date(Math.min(+old.analysis.expiresAt, +conversation.expiresAt) - 1000)); // one second early
+    expect(await content(old.analysis.id, old.talk)).toEqual([3, 2, 1, 2, 1, 1]);
+    const done = await purgeExpired(new Date(end));
+    expect(done.analyses).toBeGreaterThanOrEqual(1); expect(done.conversations).toBeGreaterThanOrEqual(1);
+    expect(await content(old.analysis.id, old.talk)).toEqual([0, 0, 0, 0, 0, 0]);
+    expect(await content(recent.analysis.id, recent.talk)).toEqual([3, 2, 1, 2, 1, 1]);
+    expect(await AiAnalysis.findByPk(old.analysis.id)).toMatchObject({ status: 'expired', result: null, speech: null, primaryLanguage: null });
+    expect(await AiSession.findByPk(old.talk)).toMatchObject({ status: 'ended', reportStatus: 'expired', report: null, recommendedLevel: null });
+    expect(await everythingElse()).toEqual(before); expect(await AiUsage.count()).toBe(usage);
+    const file = await SubmissionFile.findOne({ where: { submissionId: old.submissionId } });
+    expect(await (await storageFor(file.storageDriver)).read(file.storageKey, 0, Number(file.sizeBytes))).toEqual(fixture('valid.mp4')); // the video itself
+    expect(ok(await admin.get(`/admin/submissions/${old.submissionId}`))).toMatchObject({ status: 'approved' });
+    expect(await purgeExpired(new Date(end))).toMatchObject({ analyses: 0, conversations: 0 });
+
+    // What people see afterwards, and that it is not analysed again.
+    expect(await feedback(old.student, old.submissionId)).toMatchObject({ blocked: { code: 'expired' }, analysis: { status: 'expired' } });
+    expect((await feedback(admin, old.submissionId, 'admin')).evaluation).toMatchObject({ totalMarks: 80, decision: 'approved' });
+    expect((await old.student.post(`/student/ai/submissions/${old.submissionId}/analysis`)).status).toBe(409);
+    expect(ok(await old.student.get(`/student/ai/coach/sessions/${old.talk}`))).toMatchObject({ reportStatus: 'expired', messages: [] });
+    expect(ok(await old.student.get('/student/ai/overview'))).toMatchObject({ advice: [], grammar: [], totals: { analyses: 1, sessions: 1 } });
+  });
+
+  test('the daily job deletes also when mail is broken or AI is switched off', async () => {
+    const s = await used(); ok(await on({ videoEnabled: false, coachEnabled: false }));
+    await AiAnalysis.update({ expiresAt: new Date(Date.now() - 1000) }, { where: { id: s.analysis.id } });
+    expect((await runJob('health', 'manual')).status).toBe('failed'); // no mail server in tests
+    expect((await AiAnalysis.findByPk(s.analysis.id)).status).toBe('expired');
+    await AiSession.update({ expiresAt: new Date(Date.now() - 1000) }, { where: { id: s.talk } });
+    expect(await runJob('ai-retention', 'manual')).toMatchObject({ status: 'ok', summary: { conversations: 1 } });
+  });
+
+  test('copies at Google are deleted after use, also after a failed delete, a failed analysis or a crash', async () => {
+    const s = await learner(); const id = await send(s); const row = () => AiAnalysis.findOne({ where: { submissionId: id } });
+    fake.state.keepFiles = true; await processAi();
+    const [left] = (await row()).remoteFiles; expect((await row()).status).toBe('completed'); expect(fake.state.deleted).not.toContain(left.name);
+    expect((await purgeExpired()).googleCopies).toBe(0); expect((await row()).remoteFiles).toHaveLength(1);
+    fake.state.keepFiles = false;
+    expect((await purgeExpired()).googleCopies).toBe(1); expect(fake.state.deleted).toContain(left.name); expect((await row()).remoteFiles).toBe(null);
+    const t = await learner(); const other = await send(t); fake.state.fail = { status: 503, where: ':generateContent' }; const had = fake.state.deleted.length;
+    await processAi(); expect(fake.state.deleted.length).toBe(had + 1); expect((await AiAnalysis.findOne({ where: { submissionId: other } })).remoteFiles).toBe(null);
+    // The server stopped between sending and deleting: the next try cleans up first-hand.
+    fake.state.fail = null; await AiAnalysis.update({ nextAttemptAt: null, remoteFiles: [{ name: 'files/crash', at: new Date() }] }, { where: { submissionId: other } });
+    await processAi(); expect(fake.state.deleted).toContain('files/crash');
+    expect(fake.state.generated.at(-1).contents[0].parts.filter((p) => p.fileData)).toHaveLength(1);
+    await AiAnalysis.update({ remoteFiles: [{ name: 'files/old', at: new Date(Date.now() - 3 * DAY) }] }, { where: { submissionId: other } });
+    expect((await purgeExpired()).googleCopies).toBe(0); expect((await AiAnalysis.findOne({ where: { submissionId: other } })).remoteFiles).toBe(null); // Google has done it
+  });
+});
+
 test('overview pages, settings and their history', async () => {
   const s = await learner(); await send(s); await processAi();
   const me = ok(await s.student.get('/student/ai/overview'));
@@ -380,6 +531,7 @@ test('overview pages, settings and their history', async () => {
   expect(JSON.stringify(all)).not.toContain(KEY);
   expect(ok(await admin.get(`/admin/ai/recommendations?userId=${s.student.user.id}&category=grammar`)).items).toHaveLength(1);
   expect(ok(await admin.post('/admin/ai/check'))).toMatchObject({ video: { ok: true }, coach: { ok: true } });
+  fake.state.methods = ['embedContent']; expect(ok(await admin.post('/admin/ai/check'))).toMatchObject({ video: { ok: false, code: 'NO_MODEL' }, coach: { ok: false } }); fake.state.methods = null;
   expect((await admin.put('/admin/ai/settings', { maxSessionMinutes: 500 })).status).toBe(422);
   expect((await admin.put('/admin/ai/settings', { levels: [] })).status).toBe(422);
   expect(ok(await on({ videosPerDay: 77 })).settings).toMatchObject({ videosPerDay: 77, coachEnabled: true });

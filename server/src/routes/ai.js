@@ -2,7 +2,8 @@ import express, { Router } from 'express';
 import { aiCheckLimiter, coachAudioLimiter, coachStartLimiter, validate } from '../middleware/index.js';
 import { AiPreference, Program, sequelize } from '../models/index.js';
 import { audit } from '../services/audit.js';
-import { runningSession, startSession } from '../services/ai/coach.js';
+import { endFor, runningSession, startSession } from '../services/ai/coach.js';
+import { getEligibility, removeEligibility, requireAdult, saveEligibility } from '../services/ai/eligibility.js';
 import { checkModels } from '../services/ai/gemini.js';
 import { kickAi } from '../services/ai/queue.js';
 import { requestAnalysis } from '../services/ai/videoAnalysis.js';
@@ -20,15 +21,18 @@ export const studentAiRoutes = Router();
   const own = (req) => ({ userId: req.user.id });
   r.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   r.get('/overview', async (req, res) => res.json(await views.studentOverview(req.user.id)));
-  r.get('/analyses', validate({ query: s.pagingQuery }), async (req, res) => res.json(await views.listAnalyses({ ...req.filters, ...own(req) })));
+  r.get('/coach', async (req, res) => res.json(await views.coachSetup(req.user.id)));
   r.get('/submissions/:id/analysis', byId, async (req, res) => res.json(await views.getAnalysis(req.ids.id, own(req))));
+  // Without a verified age the three answers above contain nothing but that fact. Everything below is refused, on every request.
+  r.use(async (req, _res, next) => { await requireAdult(req.user.id); next(); });
+
+  r.get('/analyses', validate({ query: s.pagingQuery }), async (req, res) => res.json(await views.listAnalyses({ ...req.filters, ...own(req) })));
   r.post('/submissions/:id/analysis', byId, async (req, res) => {
     await requestAnalysis(req.ids.id, req.ctx, own(req));
     kickAi();
     res.status(202).json(await views.getAnalysis(req.ids.id, own(req)));
   });
 
-  r.get('/coach', async (req, res) => res.json(await views.coachSetup(req.user.id)));
   r.put('/coach/level', validate({ body: s.coachLevelBody }), async (req, res) => {
     if (!(await getSettings()).ai.levels.includes(req.body.level)) throw invalid('This level is not available', { level: 'Choose another level' });
     await AiPreference.upsert({ userId: req.user.id, level: req.body.level });
@@ -78,6 +82,16 @@ export const adminAiRoutes = Router();
       await audit(req.ctx, 'ai.program_updated', 'program', program.id, req.body, transaction);
     });
     res.json(await views.adminOverview());
+  });
+  r.get('/eligibility/:id', byId, async (req, res) => res.json(await getEligibility(req.ids.id)));
+  r.put('/eligibility/:id', validate({ params: s.idParam, body: s.aiEligibilityBody }), async (req, res) => {
+    try { await saveEligibility(req.ids.id, req.body, req.ctx); } catch (e) { await endFor(req.ids.id, 'not_allowed'); throw e; }
+    res.json(await getEligibility(req.ids.id));
+  });
+  r.delete('/eligibility/:id', byId, async (req, res) => {
+    await removeEligibility(req.ids.id, req.ctx);
+    await endFor(req.ids.id, 'not_allowed');
+    res.json(await getEligibility(req.ids.id));
   });
   r.post('/check', aiCheckLimiter, async (_req, res) => res.json(await checkModels()));
   list('/usage', s.aiUsageQuery, views.usageByStudent);

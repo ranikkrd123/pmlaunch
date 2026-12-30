@@ -62,7 +62,7 @@ export async function waitUntilReady(file, { pause = env.isTest ? 20 : 3000 } = 
   }
 }
 /** Google deletes files after 48 hours by itself; this does it at once. */
-export const deleteFile = (file) => call(`/v1beta/${file.name}`, { method: 'DELETE' }).then(() => true, () => false);
+export const deleteFile = (file) => call(`/v1beta/${file.name}`, { method: 'DELETE' }).then(() => true, (e) => e.status === 404);
 
 // ---- structured answers ----
 const count = (n) => (Number.isFinite(n) ? n : null);
@@ -92,9 +92,13 @@ export async function generateJson({ system, parts, schema, maxOutputTokens = 32
 
 /** Asks only for the description of the two models. This uses no tokens. */
 export async function checkModels() {
-  const look = async (model) => {
-    try { await call(`/v1beta/models/${model}`, { timeout: 15_000 }); return { model, ok: true }; } catch (e) { return { model, ok: false, code: e.code, message: e.message }; }
+  const look = async (model, method) => {
+    try {
+      const { supportedGenerationMethods: can } = (await call(`/v1beta/models/${model}`, { timeout: 15_000 })).json();
+      if (Array.isArray(can) && !can.includes(method)) throw new AiError('NO_MODEL'); // the model exists, but not for this use
+      return { model, ok: true };
+    } catch (e) { return { model, ok: false, code: e.code, message: e.message }; }
   };
-  const [video, coach] = await Promise.all([look(env.GEMINI_MODEL), look(env.GEMINI_LIVE_MODEL)]);
+  const [video, coach] = await Promise.all([look(env.GEMINI_MODEL, 'generateContent'), look(env.GEMINI_LIVE_MODEL, 'bidiGenerateContent')]);
   return { video, coach };
 }

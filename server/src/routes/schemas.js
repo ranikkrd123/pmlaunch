@@ -163,6 +163,11 @@ export const aiSettingsBody = z.object({
   sessionsPerStudentPerDay: count(1, 20), maxSessionMinutes: count(2, 30), sessionsAtOnce: count(1, 50),
   levels: z.array(level).min(1, 'Choose at least one level').transform((l) => AI_LEVELS.filter((x) => l.includes(x))),
 }).partial();
+export const aiEligibilityBody = z.object({
+  dateOfBirth: isoDate.refine((v) => v > '1900-01-01' && v <= new Date().toISOString().slice(0, 10), 'Enter a real date of birth'),
+  method: z.enum(['id_in_person', 'id_video_call', 'official_record'], { error: 'Choose how the age was checked' }),
+  documentChecked: z.literal(true, { error: 'Confirm that you saw the document yourself' }),
+});
 export const aiProgramBody = z.object({ aiEnabled: z.boolean() });
 export const aiUsageQuery = z.object({ ...paging, ...dates, userId });
 export const aiAnalysisQuery = z.object({ ...paging, ...dates, userId, status: pick('queued', 'processing', 'completed', 'failed') });

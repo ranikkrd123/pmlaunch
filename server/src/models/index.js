@@ -153,7 +153,8 @@ export const Certificate = define('Certificate', 'certificates', {
 const claim = { nextAttemptAt: T.DATE, claimToken: str(36), claimedAt: T.DATE, errorCode: str(30) };
 export const AiAnalysis = define('AiAnalysis', 'ai_video_analyses', {
   submissionId: num, userId: num, status: { type: str(12), defaultValue: 'queued' }, attempts: { type: num, defaultValue: 0 }, ...claim, model: str(80),
-  speech: str(12), primaryLanguage: str(60), result: { type: T.JSON, get() { return parseJson(this.getDataValue('result')); } }, completedAt: T.DATE,
+  speech: str(12), primaryLanguage: str(60), expiresAt: T.DATE,
+  remoteFiles: { type: T.JSON, get() { return parseJson(this.getDataValue('remoteFiles')); } }, result: { type: T.JSON, get() { return parseJson(this.getDataValue('result')); } }, completedAt: T.DATE,
 });
 export const AiSegment = define('AiSegment', 'ai_transcript_segments', {
   analysisId: num, fileId: num, seq: num, startSeconds: dec, endSeconds: dec, language: str(60), text: T.TEXT, unclear: T.BOOLEAN,
@@ -162,8 +163,9 @@ export const AiSession = define('AiSession', 'ai_coach_sessions', {
   userId: num, programId: num, taskId: num, dayNumber: num, topicKey: str(40), level: str(12), status: { type: str(12), defaultValue: 'connecting' }, endReason: str(30), model: str(80),
   startedAt: T.DATE, lastSeenAt: T.DATE, endedAt: T.DATE, durationSeconds: { type: num, defaultValue: 0 }, studentMessages: { type: num, defaultValue: 0 }, studentWords: { type: num, defaultValue: 0 },
   reportStatus: { type: str(12), defaultValue: 'none' }, reportAttempts: { type: num, defaultValue: 0 }, ...claim,
-  report: { type: T.JSON, get() { return parseJson(this.getDataValue('report')); } }, recommendedLevel: str(12),
+  report: { type: T.JSON, get() { return parseJson(this.getDataValue('report')); } }, recommendedLevel: str(12), expiresAt: T.DATE,
 });
+export const AiEligibility = define('AiEligibility', 'ai_eligibility', { userId: { type: num, primaryKey: true }, dateOfBirth: T.DATEONLY, method: str(20), verifiedBy: num, verifiedAt: T.DATE });
 export const AiMessage = define('AiMessage', 'ai_coach_messages', { sessionId: num, seq: num, role: str(10), text: T.TEXT, atSeconds: num }, { timestamps: false });
 export const AiMistake = define('AiMistake', 'ai_mistakes', {
   userId: num, analysisId: num, sessionId: num, category: str(30), original: str(1000), corrected: str(1000), explanation: str(1000), sourceSeq: num,
@@ -229,6 +231,8 @@ link(AiAnalysis, AiRecommendation, 'analysisId', 'analysis', 'recommendations');
 link(AiSession, AiRecommendation, 'sessionId', 'session', 'recommendations');
 link(User, AiRecommendation, 'userId', 'user');
 link(User, AiUsage, 'userId', 'user');
+link(User, AiEligibility, 'userId', 'user');
+link(User, AiEligibility, 'verifiedBy', 'verifier');
 link(User, Certificate, 'userId', 'user');
 link(User, Certificate, 'issuedBy', 'issuer');
 Evaluation.hasOne(Feedback, { foreignKey: 'evaluationId', as: 'feedback' });

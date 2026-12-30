@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { DateRange, Search, Select, usePrograms } from '../../components/filters.jsx';
 import { Async, Avatar, Card, Confirm, DataTable, Empty, Field, FormError, FormModal, PageHeader, Pager, Status, SubmitButton, useToast } from '../../components/ui.jsx';
 import { AssignButton, PlanFields, newPlan } from '../../components/program.jsx';
+import { AiAccess } from '../../components/aiAccess.jsx';
 import { Analytics } from '../../components/work.jsx';
 import { api, errorInfo } from '../../lib/api.js';
 import { date, dateTime } from '../../lib/format.js';
@@ -89,6 +90,7 @@ export function UserDetail() {
               {u.enrollments.length > 0 && programs.length > u.enrollments.length && <div className="panel-body"><AssignButton userId={id} disabled={u.status !== 'active'} /></div>}
             </Card>
           </div>
+          <AiAccess userId={id} />
           <PageHeader title="Performance"><Link className="btn btn-outline-secondary" to={`/admin/submissions?tab=all&userId=${id}`}>Submissions</Link><Link className="btn btn-outline-secondary" to={`/admin/weekly-reports?userId=${id}`}>Weekly reports</Link><Link className="btn btn-outline-secondary" to={`/admin/reports?type=student&userId=${id}`}>Report</Link></PageHeader>
           <div className="filters"><Select name="programId" label="All programs" value={filters.programId} options={programs} onChange={setFilter} /><DateRange filters={filters} setFilter={setFilter} /></div>
           <Async q={stats}>{(d) => <Analytics data={d} submissionLink={(x) => `/admin/submissions/${x}/review`} />}</Async>

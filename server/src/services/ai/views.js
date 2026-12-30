@@ -1,15 +1,18 @@
 // Everything the student and admin pages show about AI.
 import { Op, col, fn, literal } from 'sequelize';
-import { AiAnalysis, AiMessage, AiMistake, AiPreference, AiRecommendation, AiSegment, AiSession, AiUsage, Evaluation, Program, Submission, User } from '../../models/index.js';
+import { AiAnalysis, AiEligibility, AiMessage, AiMistake, AiPreference, AiRecommendation, AiSegment, AiSession, AiUsage, Evaluation, Program, Submission, User } from '../../models/index.js';
 import { env } from '../../config/env.js';
 import { dayEnd, dayStart } from '../../utils/dates.js';
 import { notFound } from '../../utils/errors.js';
 import { presentTaskRef, taskTree } from '../assignments.js';
+import { ROLE } from '../notifications.js';
 import { getSettings } from '../settings.js';
 import { presentEvaluation } from '../submissionViews.js';
 import { currentSession, liveCount } from './coach.js';
 import { openTopics, topicTitle } from './curriculum.js';
+import { isEligible } from './eligibility.js';
 import { errorText } from './errors.js';
+import { RETENTION_DAYS } from './retention.js';
 import { CATEGORIES, LEVELS } from './shapes.js';
 import { canUse, limitsOf, today } from './usage.js';
 import { analysisState } from './videoAnalysis.js';
@@ -24,7 +27,7 @@ const presentAdvice = (r) => ({ id: r.id, category: r.category, categoryLabel: l
 const areasOf = (areas) => Object.keys(CATEGORIES).filter((key) => areas?.[key]).map((key) => ({ key, label: label(key), ...areas[key] })); // MySQL does not keep the order
 
 // ---- video analysis ----
-const presentAnalysis = (a) => ({ id: a.id, submissionId: a.submissionId, status: a.status, speech: a.speech, requestedAt: a.createdAt, completedAt: a.completedAt, error: errorText(a.errorCode), willRetry: a.status === 'queued' && a.attempts > 0, nextAttemptAt: a.nextAttemptAt });
+const presentAnalysis = (a) => ({ id: a.id, submissionId: a.submissionId, status: a.status, speech: a.speech, requestedAt: a.createdAt, completedAt: a.completedAt, expiresAt: a.status === 'completed' ? a.expiresAt : null, error: errorText(a.errorCode), willRetry: a.status === 'queued' && a.attempts > 0, nextAttemptAt: a.nextAttemptAt });
 const SUBMISSION = { model: Submission, as: 'submission', required: true, include: [taskTree({ kind: 'all' })] };
 const withSubmission = (a) => ({ ...presentAnalysis(a), attempt: a.submission.submissionNumber, submittedAt: a.submission.submittedAt, task: presentTaskRef(a.submission.task), ...(a.user && { user: person(a.user) }) });
 
@@ -39,10 +42,11 @@ export async function listAnalyses({ userId, status, page, pageSize, admin, ...d
 export async function getAnalysis(submissionId, { userId } = {}) {
   const { submission, row, blocked } = await analysisState(submissionId, userId);
   const versions = await Submission.findAll({ where: { assignmentUserId: submission.assignmentUserId, status: { [Op.ne]: 'draft' } }, include: [{ model: AiAnalysis, as: 'aiAnalysis' }], order: [['submissionNumber', 'DESC']] });
+  const hidden = userId && blocked?.code === 'age';
   const base = {
     submission: { id: submission.id, attempt: submission.submissionNumber, submittedAt: submission.submittedAt, status: submission.status }, task: presentTaskRef(submission.task),
     videos: submission.files.filter((f) => f.kind === 'video').sort(byId).map((f) => ({ id: f.id, originalName: f.originalName, durationSeconds: f.durationSeconds == null ? null : Number(f.durationSeconds) })),
-    versions: versions.map((v) => ({ id: v.id, attempt: v.submissionNumber, submittedAt: v.submittedAt, aiStatus: v.aiAnalysis?.status ?? null })), blocked, analysis: null,
+    versions: versions.map((v) => ({ id: v.id, attempt: v.submissionNumber, submittedAt: v.submittedAt, aiStatus: hidden ? null : v.aiAnalysis?.status ?? null })), blocked, analysis: null,
   };
   if (!userId) {
     const [student, evaluation] = await Promise.all([
@@ -68,7 +72,7 @@ export async function getAnalysis(submissionId, { userId } = {}) {
 // ---- conversations ----
 const presentSession = (s) => ({
   id: s.id, status: s.status, endReason: s.endReason, topicKey: s.topicKey, topicTitle: topicTitle(s.topicKey), dayNumber: s.dayNumber, level: s.level, startedAt: s.startedAt ?? s.createdAt, endedAt: s.endedAt,
-  durationSeconds: s.durationSeconds, responses: s.studentMessages, words: s.studentWords, reportStatus: s.reportStatus, error: errorText(s.errorCode), ...(s.user && { user: person(s.user) }),
+  durationSeconds: s.durationSeconds, responses: s.studentMessages, words: s.studentWords, reportStatus: s.reportStatus, expiresAt: s.reportStatus === 'expired' ? null : s.expiresAt, error: errorText(s.errorCode), ...(s.user && { user: person(s.user) }),
 });
 export async function listSessions({ userId, status, page, pageSize, admin, ...dates }) {
   const { rows, count } = await AiSession.findAndCountAll({
@@ -96,11 +100,11 @@ async function levelAdvice(userId, level, allowed) {
 }
 /** Choices for the start of a conversation. */
 export async function coachSetup(userId) {
-  const [{ program, currentDay, topics, switchedOff }, limits, can, saved] = await Promise.all([openTopics(userId), limitsOf(userId), canUse(), AiPreference.findByPk(userId)]);
+  const [eligible, { program, currentDay, topics, switchedOff }, limits, can, saved] = await Promise.all([isEligible(userId), openTopics(userId), limitsOf(userId), canUse(), AiPreference.findByPk(userId)]);
   const wanted = saved?.level ?? 'beginner';
   const level = limits.levels.includes(wanted) ? wanted : limits.levels[0];
   return {
-    available: can.coach && !switchedOff, program: program && { id: program.id, title: program.title }, currentDay, level, suggestedLevel: await levelAdvice(userId, level, limits.levels), levels: LEVELS.filter((l) => limits.levels.includes(l)),
+    available: can.coach && !switchedOff && eligible, needsAge: can.coach && !eligible, program: program && { id: program.id, title: program.title }, currentDay, level, suggestedLevel: await levelAdvice(userId, level, limits.levels), levels: LEVELS.filter((l) => limits.levels.includes(l)),
     topics: topics.map((t) => ({ key: t.key, title: t.title, about: t.about, from: t.from, to: t.to, open: t.days.length > 0, days: t.days.map(({ taskId, dayNumber, title }) => ({ taskId, dayNumber, title })) })),
     sessions: limits.sessions, maxSessionMinutes: limits.maxSessionMinutes, running: currentSession(userId),
   };
@@ -108,17 +112,20 @@ export async function coachSetup(userId) {
 const grouped = async (Model, where) => (await Model.findAll({ where, attributes: ['category', [fn('COUNT', col('id')), 'n']], group: ['category'], raw: true })).map((x) => ({ category: x.category, label: label(x.category), count: Number(x.n) })).sort((a, b) => b.count - a.count);
 
 export async function studentOverview(userId) {
+  const allowed = await canUse();
+  if (!(await isEligible(userId))) return { needsAge: allowed.video || allowed.coach, can: { video: false, coach: false } };
   const recent = { userId, createdAt: { [Op.gte]: DAYS_30() } };
   const few = { page: 1, pageSize: 5 };
-  const [can, limits, analyses, sessions, mistakeGroups, weakGroups, mistakes, advice, totals] = await Promise.all([
-    canUse(), limitsOf(userId), listAnalyses({ userId, ...few }), listSessions({ userId, ...few }), grouped(AiMistake, recent), grouped(AiRecommendation, recent),
+  const can = allowed;
+  const [limits, analyses, sessions, mistakeGroups, weakGroups, mistakes, advice, totals] = await Promise.all([
+    limitsOf(userId), listAnalyses({ userId, ...few }), listSessions({ userId, ...few }), grouped(AiMistake, recent), grouped(AiRecommendation, recent),
     AiMistake.findAll({ where: { ...recent, category: 'grammar' }, order: [['id', 'DESC']], limit: 5 }), AiRecommendation.findAll({ where: { userId }, order: [['id', 'DESC']], limit: 20 }),
     AiSession.findOne({ where: { userId, status: 'ended' }, attributes: [[fn('COUNT', col('id')), 'n'], [fn('SUM', col('duration_seconds')), 'seconds']], raw: true }),
   ]);
   const newest = [...new Map([...advice].reverse().map((r) => [r.weakness.toLowerCase(), r])).values()].sort((a, b) => b.id - a.id).slice(0, 4); // the same advice only once
   return {
     can, limits, analyses: analyses.items, sessions: sessions.items, mistakeGroups, weakGroups, grammar: mistakes.map(presentMistake), advice: newest.map(presentAdvice),
-    totals: { analyses: await AiAnalysis.count({ where: { userId, status: 'completed' } }), sessions: Number(totals.n), minutes: Math.round(Number(totals.seconds ?? 0) / 60) },
+    totals: { analyses: await AiAnalysis.count({ where: { userId, status: ['completed', 'expired'] } }), sessions: Number(totals.n), minutes: Math.round(Number(totals.seconds ?? 0) / 60) },
   };
 }
 
@@ -131,11 +138,12 @@ const byModule = async (where) => {
 };
 export async function adminOverview() {
   const { ai } = await getSettings();
-  const [day, month, waiting, failures, programs, weak] = await Promise.all([
+  const students = { model: User, as: 'user', required: true, where: { status: 'active', roleId: ROLE.STUDENT } };
+  const [day, month, waiting, failures, programs, weak, verified, active] = await Promise.all([
     byModule({ createdAt: today() }), byModule({ createdAt: { [Op.gte]: DAYS_30() } }), AiAnalysis.count({ where: { status: ['queued', 'processing'] } }),
-    AiAnalysis.count({ where: { status: 'failed' } }), Program.findAll({ order: [['id', 'ASC']] }), grouped(AiRecommendation, { createdAt: { [Op.gte]: DAYS_30() } }),
+    AiAnalysis.count({ where: { status: 'failed' } }), Program.findAll({ order: [['id', 'ASC']] }), grouped(AiRecommendation, { createdAt: { [Op.gte]: DAYS_30() } }), AiEligibility.count({ include: [students] }), User.count({ where: students.where }),
   ]);
-  return { configured: env.aiReady, models: { video: env.GEMINI_MODEL, coach: env.GEMINI_LIVE_MODEL }, settings: ai, day, month, waiting, failures, talking: liveCount(), programs: programs.map((p) => ({ id: p.id, title: p.title, aiEnabled: p.aiEnabled })), weakAreas: weak };
+  return { students: { verified, active }, retentionDays: RETENTION_DAYS, configured: env.aiReady, models: { video: env.GEMINI_MODEL, coach: env.GEMINI_LIVE_MODEL }, settings: ai, day, month, waiting, failures, talking: liveCount(), programs: programs.map((p) => ({ id: p.id, title: p.title, aiEnabled: p.aiEnabled })), weakAreas: weak };
 }
 export async function usageByStudent({ page, pageSize, userId, ...dates }) {
   const where = { ...within(dates), ...(userId && { userId }) };

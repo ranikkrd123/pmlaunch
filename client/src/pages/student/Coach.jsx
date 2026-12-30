@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { AiNote, Bubbles, LEVEL_NAMES, SessionReport } from '../../components/ai.jsx';
+import { AgeNeeded, AiNote, Bubbles, LEVEL_NAMES, SessionReport } from '../../components/ai.jsx';
 import { Mascot } from '../../components/play.jsx';
 import { Async, Card, Empty, Field, Icon, PageHeader } from '../../components/ui.jsx';
 import { api, errorInfo } from '../../lib/api.js';
@@ -26,6 +26,7 @@ function Setup({ d, onTalk, setData, reload }) {
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState('');
   const topic = open.find((t) => t.key === topicKey);
+  if (d.needsAge) return <AgeNeeded />;
   if (!d.available) return <Card><Empty icon="mic-mute" title="The speaking coach is switched off">Your trainer can switch it on.</Empty></Card>;
   if (!topic) return <Card><Empty icon="unlock" title="The coach opens with your first training day">You then talk about the topics you are learning.</Empty></Card>;
   const left = d.sessions.limit - d.sessions.used;
@@ -68,7 +69,7 @@ function Setup({ d, onTalk, setData, reload }) {
   );
 }
 
-const REASONS = { time_limit: 'The time is over.', silent: 'The conversation ended because nothing was said for a while.', connection_lost: 'The connection to the coach was lost. Everything said so far is saved.', offline: 'Your internet connection was lost. Everything said so far is saved.', left: 'The conversation ended because the page was closed.', server_restart: 'The conversation was interrupted. Everything said so far is saved.', gone: 'This conversation has ended.' };
+const REASONS = { not_allowed: 'Your access to AI was closed. Ask your trainer.', time_limit: 'The time is over.', silent: 'The conversation ended because nothing was said for a while.', connection_lost: 'The connection to the coach was lost. Everything said so far is saved.', offline: 'Your internet connection was lost. Everything said so far is saved.', left: 'The conversation ended because the page was closed.', server_restart: 'The conversation was interrupted. Everything said so far is saved.', gone: 'This conversation has ended.' };
 function Live({ session, microphone }) {
   const navigate = useNavigate();
   const [messages, setMessages] = useState(session.messages);
